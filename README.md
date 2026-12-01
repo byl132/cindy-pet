@@ -60,3 +60,5 @@ curl http://127.0.0.1:47831/ping
 - 安装包都在 GitHub 的 Releases（`releases/latest`），固定文件名：`Cindy-Pet-Setup-win-x64.exe`、`Cindy-Pet-mac-universal.dmg/.zip`、`Cindy-Pet-linux-x86_64.AppImage`、`Cindy-Pet-linux-amd64.deb`、`cindy-desk-pet.cindy`（插件）。
 - 发布新版：Actions → publish → Run workflow，填版本号（如 `v0.6.6`），会自动构建四个端并发布。
 - Cindy 里的“桌宠”页面在没检测到桌面版时，会显示按系统区分的下载按钮，指向上面的固定链接。
+
+新版的Cindy的桌宠正在制作中，本次V0.8.3更新将会支持更多的语言，以及添加对应的lic，还有大家想共创的话可以联系我，不要复制后自己去制作，这样的话仓库乱还不说，还容易让我举报下架，还有lic在新版本更新时会上传，本次更新不仅仅是上传更新，而且协议版本也会更新，可以共创，但是不要复制自己去修改，若共创可以关注我主页B站账号或者发邮件（byl1320@163.com）都可以。
