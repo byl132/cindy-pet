@@ -1,0 +1,57 @@
+{
+  "name": "Compagnon Link",
+  "description": "Compagnon façon Q dans Cindy : discussion, caresses et changement de tenue. Affiche l'utilisation de tokens par rapport au budget. Seuls les messages que tu envoies au compagnon sont transmis au modèle choisi, avec son fournisseur ; les dossiers de projet restent sur ton ordinateur.",
+  "whenToUse": "À utiliser pour faire parler ou agir le compagnon, t'encourager, annoncer une tâche terminée, changer de tenue, afficher ou masquer le compagnon de bureau, vérifier l'état de travail de l'IA ou consulter l'utilisation et l'aperçu du projet.",
+  "tools": {
+    "pet_say": {
+      "description": "Fait dire une phrase au compagnon (pour annoncer la fin d'une tâche, encourager, rappeler de faire une pause, etc.). Affiché par défaut dans la page Compagnon de Cindy et sur le compagnon de bureau.",
+      "parameters": {
+        "/properties/text": {"description": "Ce que dira le compagnon ; de préférence moins de 60 caractères, sur un ton conversationnel"},
+        "/properties/mood": {"description": "Émotion ou action pendant qu'il parle : talk (normal), happy (joyeux), shy (timide), comfort (réconfort), cheer (acclamation)"},
+        "/properties/target": {"description": "Où l'afficher : both (les deux, par défaut), view (page Cindy uniquement), desktop (compagnon de bureau uniquement)"}
+      }
+    },
+    "pet_outfit": {
+      "description": "Change la tenue du compagnon.",
+      "parameters": {
+        "/properties/outfit": {"description": "default (pull en maille), hoodie (sweat à oreilles de chat), gothic (lolita gothique), pajama (pyjama à étoiles)"}
+      }
+    },
+    "pet_action": {
+      "description": "Fait faire une action au compagnon (s'asseoir, s'étirer, serrer le chat noir, s'allonger pour dormir, acclamer, boisson chaude). Par défaut, l'action se fait à la fois sur la page Cindy et sur le compagnon de bureau.",
+      "parameters": {
+        "/properties/name": {"description": "sit (s'asseoir), stretch (s'étirer), hug (serrer le chat noir), lie (s'allonger pour dormir), cheer (acclamer), drink (boisson chaude), music (écouteurs, écoute de la musique), video (tablette, regarde une vidéo)"},
+        "/properties/target": {"description": "both (les deux, par défaut), view (page Cindy uniquement), desktop (compagnon de bureau uniquement)"}
+      }
+    },
+    "pet_show": {
+      "description": "Affiche ou masque le compagnon de bureau (l'application de bureau doit être installée et lancée, ou en attente dans la zone de notification).",
+      "parameters": {
+        "/properties/visible": {"description": "true pour afficher (par défaut), false pour masquer"}
+      }
+    },
+    "pet_dock": {
+      "description": "Fait s'accrocher le compagnon de bureau à un bord de l'écran (haut, bas, gauche, droite) ou le renvoie sur le bureau (none). Compagnon de bureau uniquement.",
+      "parameters": {
+        "/properties/side": {"description": "top (bord supérieur), bottom (bord inférieur), left (bord gauche), right (bord droit), none (retour au bureau)"}
+      }
+    },
+    "pet_status": {
+      "description": "Vérifie si le compagnon de bureau est en ligne et si le relais « le compagnon de bureau discute avec le modèle de Cindy » est disponible."
+    },
+    "pet_work_status": {
+      "description": "Affiche l'état de travail actuel de Cindy (inactif, en cours, réflexion, en attente de confirmation, erreur), l'utilisation de tokens du jour et du mois, le restant estimé selon le budget, l'aperçu du projet et l'état des tâches du projet."
+    },
+    "pet_set_budget": {
+      "description": "Définit un budget de tokens quotidien ou mensuel (0 le supprime ; les champs omis restent inchangés). Recalcule indépendamment l'utilisation restante et le pourcentage à partir du journal brut, et indique si la valeur attendue et la valeur affichée concordent.",
+      "parameters": {
+        "/properties/daily": {"description": "Budget quotidien en tokens ; 0 le supprime"},
+        "/properties/monthly": {"description": "Budget mensuel en tokens ; 0 le supprime"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "Réanalyse le dossier de projet que l'utilisateur a choisi sur la page du compagnon et renvoie un aperçu (répartition des langages, nombre de fichiers, TODO, modifications récentes, branche Git). Si aucun dossier n'a encore été choisi, un sélecteur s'ouvre pour que l'utilisateur le choisisse lui-même."
+    }
+  },
+  "mainView": {"title": "Compagnon"}
+}

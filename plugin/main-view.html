@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>桌宠</title>
+<title data-i18n="title">桌宠</title>
 <link rel="stylesheet" href="/main-view.css">
 </head>
 <body>
@@ -12,9 +12,9 @@
     <div class="group" id="outfits"></div>
     <div class="group" id="actions"></div>
     <div class="group right">
-      <button id="dashBtn" class="chip" type="button">工作台</button>
-      <label class="sync" title="服装、角色、称呼双向同步；这里的聊天回复也会同步给桌面版桌宠"><input type="checkbox" id="sync"> 与桌面版同步</label>
-      <span id="dot" class="dot" title="桌面版状态"></span>
+      <button id="dashBtn" class="chip" type="button"><span data-i18n="dash">工作台</span></button>
+      <label class="sync" data-i18n-attr="title:sync_tip"><input type="checkbox" id="sync"> <span data-i18n="sync">与桌面版同步</span></label>
+      <span id="dot" class="dot" data-i18n-attr="title:dot_tip"></span>
     </div>
   </header>
   <main id="stage">
@@ -22,27 +22,27 @@
     <div id="bubble" hidden></div>
     <div id="fx"></div>
     <aside id="dash" hidden>
-      <div class="dhead"><b>工作台</b><span id="dashState" class="sub"></span><button id="dashClose" class="mini" type="button">×</button></div>
-      <h4>用量与预算</h4>
+      <div class="dhead"><b data-i18n="dash">工作台</b><span id="dashState" class="sub"></span><button id="dashClose" class="mini" type="button">×</button></div>
+      <h4 data-i18n="usage">用量与预算</h4>
       <div class="big" id="uToday">—</div><div class="sub" id="uTodayD"></div>
-      <div class="sub">本月：<span id="uMonth">—</span></div>
+      <div class="sub"><span data-i18n="month_label">本月：</span><span id="uMonth">—</span></div>
       <div id="bDaily"></div><div id="bMonthly"></div>
       <canvas id="uChart" width="240" height="70"></canvas><div class="sub" id="uModels"></div>
-      <div class="row2"><input id="budDaily" type="number" min="0" placeholder="每日预算 tokens"><input id="budMonthly" type="number" min="0" placeholder="每月预算 tokens"><button id="budSave" class="mini" type="button">保存</button></div>
-      <div class="sub">Cindy 不对插件开放真实剩余额度，这里按你设的预算和已记录的用量估算。</div>
-      <h4>项目</h4>
-      <div class="row2"><button id="pPick" class="mini" type="button">选择项目文件夹</button><button id="pScan" class="mini" type="button">重新扫描</button></div>
+      <div class="row2"><input id="budDaily" type="number" min="0" data-i18n-attr="placeholder:ph_daily"><input id="budMonthly" type="number" min="0" data-i18n-attr="placeholder:ph_monthly"><button id="budSave" class="mini" type="button"><span data-i18n="save">保存</span></button></div>
+      <div class="sub" data-i18n="budget_note">Cindy 不对插件开放真实剩余额度，这里按你设的预算和已记录的用量估算。</div>
+      <h4 data-i18n="project">项目</h4>
+      <div class="row2"><button id="pPick" class="mini" type="button"><span data-i18n="pickProject">选择项目文件夹</span></button><button id="pScan" class="mini" type="button"><span data-i18n="rescan">重新扫描</span></button></div>
       <div id="pBox"></div>
-      <h4>任务</h4>
+      <h4 data-i18n="tasks">任务</h4>
       <div id="tList"></div>
     </aside>
-    <img id="sprite" alt="桌宠" draggable="false">
+    <img id="sprite" data-i18n-attr="alt:sprite_alt" draggable="false">
   </main>
   <section id="chat">
     <div id="log"></div>
-    <form id="form"><input id="input" autocomplete="off" placeholder="和我说点什么，或在头上来回摸一摸…"><button type="submit">发送</button></form>
-    <div id="dl" class="hidden"><b>试用中：页面里的桌宠可以直接用</b><span>聊天、换装、动作和工作状态都在这里可用。想让桌宠常驻桌面、听歌看视频时在屏幕上跑，需要下载完整的桌面版，由你自己安装，安装后这里会亮绿点。</span>
-      <span class="dlurl">完整版下载地址（点不了的话复制到浏览器打开）：<code>https://github.com/byl132/cindy-pet/releases/latest</code></span></div>
+    <form id="form"><input id="input" autocomplete="off" data-i18n-attr="placeholder:ph_chat"><button type="submit"><span data-i18n="send">发送</span></button></form>
+    <div id="dl" class="hidden"><b data-i18n="trialTitle">试用中：页面里的桌宠可以直接用</b> <span data-i18n="dl_body">聊天、换装、动作和工作状态都在这里可用。想让桌宠常驻桌面、听歌看视频时在屏幕上跑，需要下载完整的桌面版，由你自己安装，安装后这里会亮绿点。</span>
+      <span class="dlurl"><span data-i18n="dl_url_label">完整版下载地址（点不了的话复制到浏览器打开）：</span><code>https://github.com/byl132/cindy-pet/releases/latest</code></span></div>
     <div id="hint"></div>
   </section>
 </div>

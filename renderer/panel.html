@@ -3,92 +3,92 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
-<title>桌宠面板</title>
+<title data-i18n="桌宠面板">桌宠面板</title>
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <nav id="tabs">
-  <button data-tab="status">状态</button>
-  <button data-tab="mood">心情打卡</button>
-  <button data-tab="work">工作台</button>
-  <button data-tab="focus">专注</button>
-  <button data-tab="remind">提醒</button>
+  <button data-tab="status"><span data-i18n="状态">状态</span></button>
+  <button data-tab="mood"><span data-i18n="心情打卡">心情打卡</span></button>
+  <button data-tab="work"><span data-i18n="工作台">工作台</span></button>
+  <button data-tab="focus"><span data-i18n="专注">专注</span></button>
+  <button data-tab="remind"><span data-i18n="提醒">提醒</span></button>
 </nav>
 
 <section id="status" class="tab">
   <div class="hero"><img id="avatar" alt=""><div>
-    <div class="name">桌宠　<span id="lv" class="badge"></span></div>
+    <div class="name"><span data-i18n="桌宠">桌宠</span>　<span id="lv" class="badge"></span></div>
     <div class="sub" id="days"></div>
     <div class="sub" id="moodText"></div>
   </div></div>
-  <div class="bar"><label>心情 <b id="moodV"></b></label><div class="track"><i id="moodBar"></i></div></div>
-  <div class="bar"><label>精力 <b id="energyV"></b></label><div class="track"><i id="energyBar" class="blue"></i></div></div>
-  <div class="bar"><label>好感度 <b id="affV"></b></label><div class="track"><i id="affBar" class="pink"></i></div></div>
+  <div class="bar"><label><span data-i18n="心情">心情</span> <b id="moodV"></b></label><div class="track"><i id="moodBar"></i></div></div>
+  <div class="bar"><label><span data-i18n="精力">精力</span> <b id="energyV"></b></label><div class="track"><i id="energyBar" class="blue"></i></div></div>
+  <div class="bar"><label><span data-i18n="好感度">好感度</span> <b id="affV"></b></label><div class="track"><i id="affBar" class="pink"></i></div></div>
   <div class="grid">
-    <div class="card"><b id="sRua">0</b><span>被摸摸</span></div>
-    <div class="card"><b id="sChat">0</b><span>聊天</span></div>
-    <div class="card"><b id="sFocus">0</b><span>专注次数</span></div>
-    <div class="card"><b id="sStreak">0</b><span>打卡连续天数</span></div>
+    <div class="card"><b id="sRua">0</b><span><span data-i18n="被摸摸">被摸摸</span></span></div>
+    <div class="card"><b id="sChat">0</b><span><span data-i18n="聊天">聊天</span></span></div>
+    <div class="card"><b id="sFocus">0</b><span><span data-i18n="专注次数">专注次数</span></span></div>
+    <div class="card"><b id="sStreak">0</b><span><span data-i18n="打卡连续天数">打卡连续天数</span></span></div>
   </div>
   <div class="row">
-    <button data-do="drink">喂热饮（+精力）</button>
-    <button data-do="cheer">一起欢呼（+心情）</button>
-    <button data-do="praise">夸夸它</button>
-    <button data-do="peek">叫它趴边上</button>
+    <button data-do="drink"><span data-i18n="喂热饮（+精力）">喂热饮（+精力）</span></button>
+    <button data-do="cheer"><span data-i18n="一起欢呼（+心情）">一起欢呼（+心情）</span></button>
+    <button data-do="praise"><span data-i18n="夸夸它">夸夸它</span></button>
+    <button data-do="peek"><span data-i18n="叫它趴边上">叫它趴边上</span></button>
   </div>
 </section>
 
 <section id="mood" class="tab">
-  <h3>今天心情怎么样？</h3>
+  <h3><span data-i18n="今天心情怎么样？">今天心情怎么样？</span></h3>
   <div id="emojis">
-    <button data-v="5" title="很开心">😄</button><button data-v="4" title="不错">🙂</button><button data-v="3" title="一般">😐</button>
-    <button data-v="2" title="有点低落">😟</button><button data-v="1" title="很难过">😭</button>
+    <button data-v="5" title="很开心" data-i18n-attr="title">😄</button><button data-v="4" title="不错" data-i18n-attr="title">🙂</button><button data-v="3" title="一般" data-i18n-attr="title">😐</button>
+    <button data-v="2" title="有点低落" data-i18n-attr="title">😟</button><button data-v="1" title="很难过" data-i18n-attr="title">😭</button>
   </div>
-  <input id="note" placeholder="想记一句吗？（可不填）" maxlength="80">
-  <div class="row"><button id="saveMood" class="primary">记下来</button><span id="moodMsg" class="sub"></span></div>
-  <h3>最近 14 天</h3>
+  <input id="note" placeholder="想记一句吗？（可不填）" data-i18n-attr="placeholder" maxlength="80">
+  <div class="row"><button id="saveMood" class="primary"><span data-i18n="记下来">记下来</span></button><span id="moodMsg" class="sub"></span></div>
+  <h3><span data-i18n="最近 14 天">最近 14 天</span></h3>
   <canvas id="chart" width="420" height="150"></canvas>
   <div id="moodList"></div>
 </section>
 
 <section id="work" class="tab">
-  <h3>AI 工作状态</h3>
-  <div class="hero"><div><div class="name" id="wState">空闲</div><div class="sub" id="wDetail"></div></div></div>
-  <h3>用量与预算</h3>
+  <h3><span data-i18n="AI 工作状态">AI 工作状态</span></h3>
+  <div class="hero"><div><div class="name" id="wState"><span data-i18n="空闲">空闲</span></div><div class="sub" id="wDetail"></div></div></div>
+  <h3><span data-i18n="用量与预算">用量与预算</span></h3>
   <div class="grid" style="grid-template-columns:repeat(2,1fr)">
-    <div class="card"><b id="wToday">—</b><span>今日 tokens</span></div>
-    <div class="card"><b id="wMonth">—</b><span>本月 tokens</span></div>
+    <div class="card"><b id="wToday">—</b><span><span data-i18n="今日 tokens">今日 tokens</span></span></div>
+    <div class="card"><b id="wMonth">—</b><span><span data-i18n="本月 tokens">本月 tokens</span></span></div>
   </div>
-  <div class="bar"><label>今日预算剩余 <b id="wDV"></b></label><div class="track"><i id="wDB" class="blue"></i></div></div>
-  <div class="bar"><label>本月预算剩余 <b id="wMV"></b></label><div class="track"><i id="wMB" class="pink"></i></div></div>
+  <div class="bar"><label><span data-i18n="今日预算剩余">今日预算剩余</span> <b id="wDV"></b></label><div class="track"><i id="wDB" class="blue"></i></div></div>
+  <div class="bar"><label><span data-i18n="本月预算剩余">本月预算剩余</span> <b id="wMV"></b></label><div class="track"><i id="wMB" class="pink"></i></div></div>
   <div class="sub" id="wNote"></div>
-  <h3>项目概览</h3>
-  <div id="wProject" class="sub">在 Cindy 的“桌宠”页面里点“工作台 → 选择项目文件夹”后，这里会显示概览。</div>
-  <p class="sub">预算、项目文件夹和任务看板在 Cindy 的“桌宠”页面里设置。其他 AI（Claude Code、Codex）也可以用 integrations 里的钩子让桌宠跟着干活。</p>
+  <h3><span data-i18n="项目概览">项目概览</span></h3>
+  <div id="wProject" class="sub"><span data-i18n="在 Cindy 的“桌宠”页面里点“工作台 → 选择项目文件夹”后，这里会显示概览。">在 Cindy 的“桌宠”页面里点“工作台 → 选择项目文件夹”后，这里会显示概览。</span></div>
+  <p class="sub"><span data-i18n="预算、项目文件夹和任务看板在 Cindy 的“桌宠”页面里设置。其他 AI（Claude Code、Codex）也可以用 integrations 里的钩子让桌宠跟着干活。">预算、项目文件夹和任务看板在 Cindy 的“桌宠”页面里设置。其他 AI（Claude Code、Codex）也可以用 integrations 里的钩子让桌宠跟着干活。</span></p>
 </section>
 
 <section id="focus" class="tab">
-  <h3>专注计时</h3>
+  <h3><span data-i18n="专注计时">专注计时</span></h3>
   <div class="row center" id="presets">
     <button data-m="25" data-b="5" class="on">25 / 5</button><button data-m="15" data-b="3">15 / 3</button><button data-m="50" data-b="10">50 / 10</button>
   </div>
   <div id="clock">25:00</div>
-  <div class="sub center" id="phase">准备开始</div>
-  <div class="row center"><button id="fStart" class="primary">开始</button><button id="fPause">暂停</button><button id="fReset">重置</button></div>
-  <p class="sub center">专注结束时，桌宠会欢呼并提醒你休息。</p>
+  <div class="sub center" id="phase"><span data-i18n="准备开始">准备开始</span></div>
+  <div class="row center"><button id="fStart" class="primary"><span data-i18n="开始">开始</span></button><button id="fPause"><span data-i18n="暂停">暂停</span></button><button id="fReset"><span data-i18n="重置">重置</span></button></div>
+  <p class="sub center"><span data-i18n="专注结束时，桌宠会欢呼并提醒你休息。">专注结束时，桌宠会欢呼并提醒你休息。</span></p>
 </section>
 
 <section id="remind" class="tab">
-  <h3>添加提醒</h3>
-  <input id="rText" placeholder="提醒内容，例如：喝水 / 开会" maxlength="60">
+  <h3><span data-i18n="添加提醒">添加提醒</span></h3>
+  <input id="rText" placeholder="提醒内容，例如：喝水 / 开会" data-i18n-attr="placeholder" maxlength="60">
   <div class="row">
-    <select id="rMode"><option value="in">多少分钟后</option><option value="at">每天/今天几点</option></select>
+    <select id="rMode"><option value="in"><span data-i18n="多少分钟后">多少分钟后</span></option><option value="at"><span data-i18n="每天/今天几点">每天/今天几点</span></option></select>
     <input id="rIn" type="number" min="1" value="30" style="width:90px">
     <input id="rAt" type="time" value="09:00" style="display:none">
-    <label class="inline"><input id="rDaily" type="checkbox"> 每天重复</label>
+    <label class="inline"><input id="rDaily" type="checkbox"> <span data-i18n="每天重复">每天重复</span></label>
   </div>
-  <div class="row"><button id="rAdd" class="primary">添加</button></div>
-  <h3>已设置</h3>
+  <div class="row"><button id="rAdd" class="primary"><span data-i18n="添加">添加</span></button></div>
+  <h3><span data-i18n="已设置">已设置</span></h3>
   <div id="rList"></div>
 </section>
 <script src="panel.js"></script>

@@ -3,6 +3,25 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 let cfg = null, selMood = 0;
 const EMOJI = { 5: '😄', 4: '🙂', 3: '😐', 2: '😟', 1: '😭' };
+// ---------- 语言：跟随 cfg.language（未设置则跟随系统），与设置页、主进程规则一致 ----------
+let LANG = 'zh-CN';
+function resolveLang(raw) {
+  const s = String(raw || '').toLowerCase().replace('_', '-');
+  if (s.startsWith('zh')) return /(tw|hk|mo|hant)/.test(s) ? 'zh-TW' : 'zh-CN';
+  if (s.startsWith('pt')) return s.includes('pt-pt') ? 'pt-PT' : 'pt-BR';
+  const base = s.split('-')[0];
+  return ['ja', 'ko', 'es', 'fr', 'de'].includes(base) ? base : 'en';
+}
+// 按当前语言取译文；中文或缺译时回退原文
+function tr(zh, vars) {
+  let out = zh;
+  if (LANG !== 'zh-CN') {
+    const t = (window.pet && window.pet.i18nTables && window.pet.i18nTables[LANG]) || {};
+    if (t[zh] !== undefined) out = t[zh];
+  }
+  if (vars) for (const k of Object.keys(vars)) out = out.split('{' + k + '}').join(String(vars[k]));
+  return out;
+}
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const dayKey = (d = new Date()) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -16,7 +35,7 @@ $$('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 window.pet.on('panel:tab', showTab);
 
 // ---------- 状态 ----------
-const moodWord = (v) => v >= 85 ? '兴高采烈' : v >= 65 ? '心情不错' : v >= 45 ? '平平静静' : v >= 28 ? '有点低落' : '想被陪伴';
+const moodWord = (v) => v >= 85 ? tr('兴高采烈') : v >= 65 ? tr('心情不错') : v >= 45 ? tr('平平静静') : v >= 28 ? tr('有点低落') : tr('想被陪伴');
 function level(aff) { const lv = Math.floor(Math.sqrt(aff / 5)) + 1; const cur = (lv - 1) ** 2 * 5, next = lv ** 2 * 5; return { lv, pct: Math.min(100, (aff - cur) / (next - cur) * 100), next }; }
 function streak(log) {
   const days = new Set(log.map(l => l.date)); let n = 0; const d = new Date();
@@ -30,7 +49,7 @@ function renderStatus() {
   $('#energyV').textContent = Math.round(st.energy); $('#energyBar').style.width = st.energy + '%';
   $('#affV').textContent = a + ' / ' + L.next; $('#affBar').style.width = L.pct + '%'; $('#lv').textContent = 'Lv.' + L.lv;
   const days = Math.max(1, Math.round((Date.now() - new Date(st.firstDay).getTime()) / 86400000) + 1);
-  $('#days').textContent = `已经陪伴你 ${days} 天`; $('#moodText').textContent = `现在：${moodWord(st.mood)}${st.energy < 25 ? '，有点困' : ''}`;
+  $('#days').textContent = tr('已经陪伴你 {days} 天', { days }); $('#moodText').textContent = tr('现在：{mood}', { mood: moodWord(st.mood) }) + (st.energy < 25 ? tr('，有点困') : '');
   $('#sRua').textContent = st.ruaTotal || 0; $('#sChat').textContent = st.chatTotal || 0; $('#sFocus').textContent = st.focusDone || 0;
   $('#sStreak').textContent = streak(st.moodLog || []);
 }
@@ -45,7 +64,7 @@ $$('[data-do]').forEach(b => b.onclick = () => {
 // ---------- 心情打卡 ----------
 $$('#emojis button').forEach(b => b.onclick = () => { selMood = +b.dataset.v; $$('#emojis button').forEach(x => x.classList.toggle('on', x === b)); });
 $('#saveMood').onclick = async () => {
-  if (!selMood) { $('#moodMsg').textContent = '先选一个表情～'; return; }
+  if (!selMood) { $('#moodMsg').textContent = tr('先选一个表情～'); return; }
   const log = [...(cfg.state.moodLog || [])]; const t = new Date();
   log.push({ date: dayKey(t), time: t.toTimeString().slice(0, 5), v: selMood, note: $('#note').value.trim() });
   cfg.state = await window.pet.patchState({ moodLog: log });
@@ -54,7 +73,7 @@ $('#saveMood').onclick = async () => {
   window.pet.emit('say', { text: pick(reply), mood: selMood >= 4 ? 'happy' : selMood === 3 ? 'talk' : 'comfort' });
   if (selMood <= 2) window.pet.emit('action', 'hug');
   window.pet.addAffection(1);
-  $('#moodMsg').textContent = '已记录 ✓'; $('#note').value = ''; selMood = 0; $$('#emojis button').forEach(x => x.classList.remove('on'));
+  $('#moodMsg').textContent = tr('已记录 ✓'); $('#note').value = ''; selMood = 0; $$('#emojis button').forEach(x => x.classList.remove('on'));
   drawMood(); renderStatus(); setTimeout(() => $('#moodMsg').textContent = '', 2000);
 };
 function drawMood() {
@@ -92,7 +111,7 @@ function tick() {
   clearInterval(timer);
   if (phase === 'focus') {
     cfg.state = { ...cfg.state, focusDone: (cfg.state.focusDone || 0) + 1 }; window.pet.patchState({ focusDone: cfg.state.focusDone });
-    window.pet.emit('say', { text: `专注 ${focusMin} 分钟完成！休息 ${breakMin} 分钟吧，喝口水。`, mood: 'happy' }); window.pet.emit('action', 'cheer'); window.pet.addAffection(1);
+    window.pet.emit('say', { text: tr('专注 {focusMin} 分钟完成！休息 {breakMin} 分钟吧，喝口水。', { focusMin, breakMin }), mood: 'happy' }); window.pet.emit('action', 'cheer'); window.pet.addAffection(1);
     setPhase('break'); leftMs = breakMin * 60000; endAt = Date.now() + leftMs; timer = setInterval(tick, 500);
   } else {
     window.pet.emit('say', { text: '休息结束，要不要再来一轮？', mood: 'talk' });
@@ -101,7 +120,7 @@ function tick() {
 }
 $('#fStart').onclick = () => {
   if (phase === 'focus' || phase === 'break') return;
-  if (phase === 'idle') window.pet.emit('say', { text: `开始专注 ${focusMin} 分钟，我在旁边陪你。`, mood: 'talk' });
+  if (phase === 'idle') window.pet.emit('say', { text: tr('开始专注 {focusMin} 分钟，我在旁边陪你。', { focusMin }), mood: 'talk' });
   setPhase('focus'); endAt = Date.now() + leftMs; clearInterval(timer); timer = setInterval(tick, 500);
 };
 $('#fPause').onclick = () => { if (phase !== 'focus') return; clearInterval(timer); leftMs = endAt - Date.now(); setPhase('paused'); };
@@ -122,14 +141,14 @@ async function renderReminders() {
   list.sort((a, b) => a.at - b.at).forEach(r => {
     const d = document.createElement('div'); const t = new Date(r.at);
     const span = document.createElement('span'); span.textContent = `${t.toLocaleString('zh-CN', { hour12: false }).slice(5, 16)}${r.repeat === 'daily' ? '（每天）' : ''}　${r.text}`;
-    const del = document.createElement('button'); del.textContent = '删除'; del.onclick = async () => { await window.pet.reminders.remove(r.id); renderReminders(); };
+    const del = document.createElement('button'); del.textContent = tr('删除'); del.onclick = async () => { await window.pet.reminders.remove(r.id); renderReminders(); };
     d.append(span, del); box.appendChild(d);
   });
 }
 window.pet.on('reminders:changed', renderReminders);
 
 // ---------- 工作台 ----------
-const STATE_TEXT = { idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' };
+const STATE_TEXT = { idle: tr('空闲'), working: tr('工作中'), thinking: tr('思考中'), 'waiting-approval': tr('等你确认'), 'waiting-input': tr('等你回答'), done: tr('刚做完'), error: tr('出错了') };
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n || 0)));
 function renderWork(a) {
   a = a || { state: 'idle' };
@@ -137,7 +156,7 @@ function renderWork(a) {
   $('#wDetail').textContent = [a.model, a.project, a.since ? '自 ' + new Date(a.since).toLocaleTimeString('zh-CN', { hour12: false }) : ''].filter(Boolean).join(' · ');
   const u = a.usage;
   $('#wToday').textContent = u ? fmtN(u.today.total) : '—'; $('#wMonth').textContent = u ? fmtN(u.month.total) : '—';
-  const bar = (v, b, r) => { $(v).textContent = r ? `${r.pct}%（${fmtN(r.left)} / ${fmtN(r.limit)}）` : '未设置'; $(b).style.width = (r ? r.pct : 0) + '%'; };
+  const bar = (v, b, r) => { $(v).textContent = r ? tr('{pct}%（{left} / {limit}）', { pct: r.pct, left: fmtN(r.left), limit: fmtN(r.limit) }) : tr('未设置'); $(b).style.width = (r ? r.pct : 0) + '%'; };
   bar('#wDV', '#wDB', u && u.remaining.daily); bar('#wMV', '#wMB', u && u.remaining.monthly);
   $('#wNote').textContent = u ? '剩余按你设的预算估算（Cindy 不向插件开放真实剩余额度）。' : '尚未收到 Cindy 插件的用量数据：需要 Cindy 里装有“桌宠联动”插件。';
   const p = a.project, box = $('#wProject');
@@ -145,8 +164,19 @@ function renderWork(a) {
 }
 window.pet.on('agent:update', renderWork);
 
+// 把 data-i18n（文本）与 data-i18n-attr（属性）替换为当前语言的译文；中文时保留原文
+function applyI18n() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tr(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-attr]').forEach((el) => {
+    const a = el.dataset.i18nAttr;
+    const src = el.getAttribute(a);
+    if (!el.dataset.i18nSrc) el.dataset.i18nSrc = src;
+    el.setAttribute(a, tr(el.dataset.i18nSrc));
+  });
+}
 // ---------- 启动 ----------
-async function refresh() { cfg = await window.pet.getConfig(); renderStatus(); }
+async function refresh() { cfg = await window.pet.getConfig(); LANG = resolveLang(cfg.language || navigator.language); applyI18n(); renderStatus(); }
 window.pet.on('state:changed', refresh);
 (async function init() {
   await refresh();

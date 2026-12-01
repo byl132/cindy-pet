@@ -1,0 +1,57 @@
+{
+  "name": "Conexão com Pet de Desktop",
+  "description": "Pet estilo Q no Cindy: conversar, fazer carinho, trocar de roupa e acompanhar o uso de tokens em relação ao orçamento. Somente as mensagens que você envia ao pet vão para o modelo escolhido, com o respectivo provedor; as pastas de projeto ficam no seu computador.",
+  "whenToUse": "Use para fazer o pet falar ou agir, incentivar você, anunciar tarefas concluídas, trocar de roupa, mostrar ou ocultar o pet de desktop, verificar o status de trabalho da IA ou consultar o uso e o status do projeto.",
+  "tools": {
+    "pet_say": {
+      "description": "Faz o pet dizer uma frase (para anunciar uma tarefa concluída, incentivar, lembrar de descansar, etc.). Aparece por padrão na página do pet do Cindy e no pet de desktop.",
+      "parameters": {
+        "/properties/text": {"description": "O que o pet vai dizer; de preferência menos de 60 caracteres e em tom conversacional"},
+        "/properties/mood": {"description": "Emoção ou ação ao falar: talk (normal), happy (feliz), shy (tímido), comfort (consolo), cheer (animação)"},
+        "/properties/target": {"description": "Onde mostrar: both (ambos, padrão), view (só a página do Cindy), desktop (só o pet de desktop)"}
+      }
+    },
+    "pet_outfit": {
+      "description": "Troca a roupa do pet.",
+      "parameters": {
+        "/properties/outfit": {"description": "default (suéter de tricô), hoodie (moletom com orelhas de gato), gothic (lolita gótica), pajama (pijama de estrelas)"}
+      }
+    },
+    "pet_action": {
+      "description": "Faz o pet executar uma ação (sentar, espreguiçar, abraçar o gato preto, deitar para dormir, animar, bebida quente). Por padrão, acontece na página do Cindy e no pet de desktop.",
+      "parameters": {
+        "/properties/name": {"description": "sit (sentar), stretch (espreguiçar), hug (abraçar o gato preto), lie (deitar para dormir), cheer (animar), drink (bebida quente), music (fones de ouvido, ouvindo música), video (tablet, assistindo a um vídeo)"},
+        "/properties/target": {"description": "both (ambos, padrão), view (só a página do Cindy), desktop (só o pet de desktop)"}
+      }
+    },
+    "pet_show": {
+      "description": "Mostra ou oculta o pet de desktop (o aplicativo de desktop precisa estar instalado e em execução ou na bandeja do sistema).",
+      "parameters": {
+        "/properties/visible": {"description": "true para mostrar (padrão), false para ocultar"}
+      }
+    },
+    "pet_dock": {
+      "description": "Encaixa o pet de desktop em uma borda da tela (topo, base, esquerda, direita) ou o devolve à área de trabalho (none). Somente pet de desktop.",
+      "parameters": {
+        "/properties/side": {"description": "top (borda superior), bottom (borda inferior), left (borda esquerda), right (borda direita), none (voltar à área de trabalho)"}
+      }
+    },
+    "pet_status": {
+      "description": "Verifica se o pet de desktop está online e se o repasse «o pet de desktop conversa com o modelo do Cindy» está disponível."
+    },
+    "pet_work_status": {
+      "description": "Mostra o status de trabalho atual do Cindy (ocioso, trabalhando, pensando, aguardando confirmação, erro), o uso de tokens de hoje e deste mês, a estimativa do restante conforme o orçamento, a visão geral do projeto e o status das tarefas do projeto."
+    },
+    "pet_set_budget": {
+      "description": "Define um orçamento de tokens diário ou mensal (0 o remove; campos omitidos permanecem inalterados). Recalcula de forma independente o uso restante e a porcentagem a partir do registro bruto e informa se o valor esperado e o exibido coincidem.",
+      "parameters": {
+        "/properties/daily": {"description": "Orçamento diário em tokens; 0 o remove"},
+        "/properties/monthly": {"description": "Orçamento mensal em tokens; 0 o remove"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "Analisa novamente a pasta de projeto que o usuário escolheu na página do pet e retorna uma visão geral (proporção de linguagens, número de arquivos, TODOs, alterações recentes, branch do Git). Se nenhuma pasta tiver sido escolhida ainda, abre um seletor para o usuário escolher."
+    }
+  },
+  "mainView": {"title": "Pet"}
+}
