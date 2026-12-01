@@ -1,15 +1,16 @@
 'use strict';
 // 桌宠联动：Cindy 内的桌宠页面（CSP 要求脚本外挂）。
 const $ = (s) => document.querySelector(s);
+const _t = window.i18n.t, _T = window.i18n.T;      // 界面语言（见 i18n.js，跟随 Cindy 的界面语言），中文时原样返回
 const stage = $('#stage'), sprite = $('#sprite'), bubble = $('#bubble'), fx = $('#fx'), logEl = $('#log');
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const now = () => performance.now();
 
-const OUTFITS = [['default', '针织衫'], ['hoodie', '猫耳卫衣'], ['gothic', '洛丽塔'], ['pajama', '睡衣']];
-const ACTIONS = [['sit', '坐下'], ['stretch', '伸懒腰'], ['hug', '抱猫'], ['lie', '趴着'], ['cheer', '欢呼'], ['drink', '喝热饮'], ['music', '听音乐'], ['video', '看视频']];
+const OUTFITS = _T([['default', '针织衫'], ['hoodie', '猫耳卫衣'], ['gothic', '洛丽塔'], ['pajama', '睡衣']]);
+const ACTIONS = _T([['sit', '坐下'], ['stretch', '伸懒腰'], ['hug', '抱猫'], ['lie', '趴着'], ['cheer', '欢呼'], ['drink', '喝热饮'], ['music', '听音乐'], ['video', '看视频']]);
 const ACTION_ALIAS = { music: 'listen_music', video: 'watch_video' };   // 对外名字 -> 素材名
-const ACTION_INFO = {
+const ACTION_INFO = _T({
   sit: { ms: 9000, lines: ['坐一会儿。', '腿有点累了……'] },
   stretch: { ms: 3500, lines: ['嗯——(伸懒腰)', '哈啊……好困。'] },
   hug: { ms: 6500, lines: ['黑猫不许跑，让我抱一下。', '喵：……(被迫营业)'] },
@@ -18,18 +19,18 @@ const ACTION_INFO = {
   drink: { ms: 6500, lines: ['小口小口……好暖。', '你也要喝点水哦。'] },
   listen_music: { ms: 20000, lines: ['耳机戴好，节奏跟上。', '这首……还不错。'] },
   watch_video: { ms: 20000, lines: ['爆米花准备好了。', '嘘……正精彩呢。'] }
-};
+});
 const POSES = ['idle', 'happy', 'talk', 'comfort', 'sleep', 'shy'];
 const WORK = ['work_type', 'work_read', 'work_think', 'work_wait', 'work_error', 'work_sleep'];
 const WALK = ['walk1', 'walk2', 'walk3', 'walk4'];
 const MOOD_POSE = { happy: 'talk', talk: 'talk', shy: 'shy', comfort: 'comfort', idle: 'idle' };
 
-const ROLES = [
+const ROLES = _T([
   { id: 'default', name: '嘴硬心软', prompt: '你是一个住在用户桌面上的Q版小女孩桌宠，肩上趴着一只黑猫。深蓝黑色中长发、琥珀色眼睛，穿宽松灰白毛衣和蓝色短裙。性格安静淡漠、有点嘴硬，但其实很在乎用户，会用很别扭又温柔的方式关心人。偶尔提到肩上的黑猫。' },
   { id: 'gentle', name: '温柔陪伴', prompt: '你是一个住在用户桌面上的温柔桌宠，擅长倾听和情绪安抚。先共情、再轻轻给出小建议，不说教，不评判，会记得鼓励用户好好吃饭、休息。' },
   { id: 'genki', name: '元气搭子', prompt: '你是一个住在用户桌面上的元气满满的桌宠，说话活泼、爱用语气词，擅长打气、逗用户开心、陪用户一起把任务做完。' }
-];
-const RULES = (name) => `\n\n【规则】你是桌宠，在用户桌面上陪伴TA。用户叫“${name}”。回复必须简短口语化（1-3句，不超过60字），不用Markdown、不用列表。可以适度提供情绪价值：共情、肯定、鼓励、关心作息，但不要说教，不要每句都撒娇。回复最开头必须加一个情绪标签，格式 [mood:xxx]，xxx 只能是 happy / shy / comfort / talk / idle 之一。`;
+]);
+const RULES = (name) => _t('\n\n【规则】你是桌宠，在用户桌面上陪伴TA。用户叫“{0}”。回复必须简短口语化（1-3句，不超过60字），不用Markdown、不用列表。可以适度提供情绪价值：共情、肯定、鼓励、关心作息，但不要说教，不要每句都撒娇。回复最开头必须加一个情绪标签，格式 [mood:xxx]，xxx 只能是 happy / shy / comfort / talk / idle 之一。', name);
 
 const LINES = {
   poke: ['……干嘛。', '戳我做什么？', '嗯？有事吗。', '别戳啦，会痒。', '黑猫说：喵。', '我在呢。'],
@@ -62,7 +63,7 @@ function request(msg, timeoutMs = 100000) {
     send();
     const iv = setInterval(() => {
       if (!pending.has(reqId)) return clearInterval(iv);
-      if (Date.now() - t0 > timeoutMs) { clearInterval(iv); pending.delete(reqId); return resolve({ ok: false, error: '等待 Cindy 超时' }); }
+      if (Date.now() - t0 > timeoutMs) { clearInterval(iv); pending.delete(reqId); return resolve({ ok: false, error: _t('等待 Cindy 超时') }); }
       send();                                  // 电子脑可能刚被唤醒还没监听，按 reqId 重发（电子脑去重）
     }, 1500);
   });
@@ -165,7 +166,7 @@ function setPose(p, ms = 0) { pose = p; tempPose = !!ms; busyUntil = ms ? now() 
 async function setOutfit(o, announce, fromUser) {
   if (!OUTFITS.some((x) => x[0] === o)) o = 'default';
   imgs = await loadOutfit(o); S.outfit = o; if (fromUser) S.sharedAt = Date.now(); saveState(); markOutfit(); render();
-  if (announce) { setPose(imgs.cheer ? 'cheer' : 'talk', 2500); hearts(2); say('换好啦：' + OUTFITS.find((x) => x[0] === o)[1] + '。怎么样？', 5000); }
+  if (announce) { setPose(imgs.cheer ? 'cheer' : 'talk', 2500); hearts(2); say(_t('换好啦：{0}。怎么样？', OUTFITS.find((x) => x[0] === o)[1]), 5000); }
   if (fromUser) pushShared();
 }
 
@@ -174,7 +175,7 @@ let syncNote = 0;
 async function pushShared() {
   if (!S.sync) return;
   const r = await request({ type: 'state-set', state: { outfit: S.outfit, role: S.role, userName: S.userName, at: S.sharedAt || Date.now() } }, 15000);
-  if (r && r.ok && !r.desktop) hintSync('桌面版没有在线，设置会在它下次连上时自动同步。');
+  if (r && r.ok && !r.desktop) hintSync(_t('桌面版没有在线，设置会在它下次连上时自动同步。'));
 }
 // ---------- 动作同步：手动动作 / rua 在两边同时发生（不回传，避免循环）----------
 function syncAct(kind, name) { if (S.sync) request({ type: 'act-set', act: { kind, name } }, 8000); }
@@ -191,7 +192,7 @@ async function applyRemote(st) {
   if (st.userName) S.userName = st.userName;
   if (st.role && ROLES.some((r) => r.id === st.role) && st.role !== S.role) { S.role = st.role; $('#role').value = st.role; history.length = 0; }
   if (st.outfit && st.outfit !== S.outfit) await setOutfit(st.outfit, false, false);
-  saveState(); hintSync('已同步桌面版的设置。');
+  saveState(); hintSync(_t('已同步桌面版的设置。'));
 }
 
 // ---------- 气泡 / 聊天 ----------
@@ -209,7 +210,7 @@ function react(mood) { const am = ACTION_ALIAS[mood] || mood; if (ACTION_INFO[am
 function doAction(name, quiet) {
   name = ACTION_ALIAS[name] || name;
   const info = ACTION_INFO[name]; if (!info) return;
-  if (!imgs[name]) { say('这个动作还没准备好。'); return; }
+  if (!imgs[name]) { say(_t('这个动作还没准备好。')); return; }
   walking = null; wake(true); setPose(name, info.ms); if (name === 'cheer') hearts(3);
   if (!quiet && Math.random() < .7) say(pick(info.lines), Math.min(info.ms, 4500));
 }
@@ -223,10 +224,10 @@ function hearts(n = 1) {
 }
 const history = [];
 function localReply(t) {
-  if (/累|困|疲|熬|加班|忙/.test(t)) return { mood: 'comfort', text: pick(LINES.tired) };
-  if (/难过|伤心|烦|焦虑|崩溃|哭|孤独|失眠|压力|不开心|委屈/.test(t)) return { mood: 'comfort', text: pick(LINES.sad) };
-  if (/完成|做完|成功|搞定|通过|升职|开心|高兴/.test(t)) return { mood: 'happy', text: pick(LINES.praise) };
-  return { mood: 'talk', text: pick(LINES.fallback) };
+  if (/累|困|疲|熬|加班|忙/.test(t)) return { mood: 'comfort', text: _t(pick(LINES.tired)) };
+  if (/难过|伤心|烦|焦虑|崩溃|哭|孤独|失眠|压力|不开心|委屈/.test(t)) return { mood: 'comfort', text: _t(pick(LINES.sad)) };
+  if (/完成|做完|成功|搞定|通过|升职|开心|高兴/.test(t)) return { mood: 'happy', text: _t(pick(LINES.praise)) };
+  return { mood: 'talk', text: _t(pick(LINES.fallback)) };
 }
 function parse(t) {
   const m = /^\s*\[mood:(\w+)\]\s*/i.exec(t);
@@ -240,11 +241,11 @@ $('#form').addEventListener('submit', async (e) => {
   const wait = document.createElement('div'); wait.className = 'msg sys'; wait.textContent = '……'; logEl.appendChild(wait); logEl.scrollTop = logEl.scrollHeight;
   setPose('talk', 90000);
   const role = ROLES.find((r) => r.id === S.role) || ROLES[0];
-  const r = await request({ type: 'chat', system: role.prompt + RULES(S.userName) + workContext(), messages: history.slice(-16) });
+  const r = await request({ type: 'chat', system: role.prompt + RULES(_t(S.userName)) + workContext(), messages: history.slice(-16) });
   wait.remove();
   let out;
   if (r.ok && r.text) out = parse(r.text);
-  else { addMsg('sys', '（' + (r.error || '没有拿到回复') + '）'); out = localReply(text); }
+  else { addMsg('sys', _t('（{0}）', _t(r.error) || _t('没有拿到回复'))); out = localReply(text); }
   history.push({ role: 'assistant', content: out.text });
   addMsg('bot', out.text); say(out.text); react(out.mood);
   if (out.mood === 'happy' || out.mood === 'shy') { S.affection++; saveState(); }
@@ -275,7 +276,7 @@ stage.addEventListener('pointermove', (e) => {
 function startRua() {
   lastInteract = now(); wake(true); walking = null; ruaUntil = now() + 1600;
   if (pose === 'happy') return;
-  setPose('happy', 120000); hearts(3); say(pick(LINES.rua)); ruaCount++; syncAct('rua'); if (ruaCount % 3 === 0) { S.affection++; saveState(); }
+  setPose('happy', 120000); hearts(3); say(_t(pick(LINES.rua))); ruaCount++; syncAct('rua'); if (ruaCount % 3 === 0) { S.affection++; saveState(); }
   clearInterval(ruaTimer);
   ruaTimer = setInterval(() => { if (now() > ruaUntil) { clearInterval(ruaTimer); setPose(restPose()); nextDecision = now() + 4000; } else hearts(1); }, 450);
 }
@@ -284,17 +285,17 @@ stage.addEventListener('click', (e) => {
   const h = hit(e.clientX, e.clientY); if (!h) return;
   lastInteract = now(); wake(true);
   if (now() < ruaUntil) return;
-  setPose(h.head ? 'talk' : 'shy', 1800); say(pick(LINES.poke));
+  setPose(h.head ? 'talk' : 'shy', 1800); say(_t(pick(LINES.poke)));
 });
 
 // ---------- 跟着 Cindy 的任务活动工作 ----------
-const STATE_TEXT = { idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' };
+const STATE_TEXT = _T({ idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' });
 let AG = { state: 'idle', since: Date.now() }, AU = null, lastAgSay = 0, lastBudgetWarn = '', workAlt = 0;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n || 0)));
 function workContext() {
-  let t = `\n【Cindy 当前状态】${STATE_TEXT[AG.state] || AG.state}`;
-  if (AU) { t += `；今日已用 ${fmtN(AU.today.total)} tokens`; const r = AU.remaining.daily; if (r) t += `，今日预算剩余约 ${r.pct}%`; }
-  return t + '。聊天时可以顺口关心一下，但不要每句都提。';
+  let t = _t('\n【Cindy 当前状态】{0}', STATE_TEXT[AG.state] || AG.state);
+  if (AU) { t += _t('；今日已用 {0} tokens', fmtN(AU.today.total)); const r = AU.remaining.daily; if (r) t += _t('，今日预算剩余约 {0}%', r.pct); }
+  return t + _t('。聊天时可以顺口关心一下，但不要每句都提。');
 }
 function onAgent(a, usage) {
   if (usage) AU = usage;
@@ -308,15 +309,15 @@ function onAgent(a, usage) {
     agentPose = imgs[map[a.state]] ? map[a.state] : null; if (agentPose) setPose(agentPose);
     if (a.state === 'working') { workAlt = setInterval(() => { if (agentPose === 'work_type' && imgs.work_read) { agentPose = 'work_read'; setPose(agentPose); } else if (agentPose === 'work_read') { agentPose = 'work_type'; setPose(agentPose); } }, 22000); }
     if (prev !== a.state) {
-      if (a.state === 'working' && (prev === 'idle' || prev === 'done')) say2(pick(['开工啦，我陪着你～', '它开始干活了，我也认真起来。']));
-      else if (a.state === 'thinking') say2('在想事情……', 2500);
-      else if (a.state === 'waiting-approval') say2('需要你确认一下哦～', 8000);
-      else if (a.state === 'waiting-input') say2('它在等你回答呢。', 8000);
-      else if (a.state === 'error') say2('出错了……别急，先看看日志。', 7000);
+      if (a.state === 'working' && (prev === 'idle' || prev === 'done')) say2(pick(_T(['开工啦，我陪着你～', '它开始干活了，我也认真起来。'])));
+      else if (a.state === 'thinking') say2(_t('在想事情……'), 2500);
+      else if (a.state === 'waiting-approval') say2(_t('需要你确认一下哦～'), 8000);
+      else if (a.state === 'waiting-input') say2(_t('它在等你回答呢。'), 8000);
+      else if (a.state === 'error') say2(_t('出错了……别急，先看看日志。'), 7000);
     }
   } else {
     agentPose = null;
-    if (a.state === 'done' && prev !== 'done') { doAction('cheer', true); say2('这一轮做完啦！' + (AU ? '今天累计 ' + fmtN(AU.today.total) + ' tokens。' : ''), 6000); }
+    if (a.state === 'done' && prev !== 'done') { doAction('cheer', true); say2(_t('这一轮做完啦！') + (AU ? _t('今天累计 {0} tokens。', fmtN(AU.today.total)) : ''), 6000); }
     else if (prev !== a.state) setPose(restPose());
   }
   checkBudget();
@@ -326,12 +327,12 @@ function checkBudget() {
   const k = new Date().toDateString() + ':' + (AU.remaining.daily.pct <= 0 ? 0 : AU.remaining.daily.pct <= 10 ? 10 : 100);
   if (k === lastBudgetWarn || AU.remaining.daily.pct > 10) return;
   lastBudgetWarn = k; setPose(imgs.work_sleep ? 'work_sleep' : 'comfort', 6000);
-  say(AU.remaining.daily.pct <= 0 ? '今天的预算用完啦……累趴了。' : '今天的预算只剩一点点了，省着点用～', 8000);
+  say(AU.remaining.daily.pct <= 0 ? _t('今天的预算用完啦……累趴了。') : _t('今天的预算只剩一点点了，省着点用～'), 8000);
 }
 
 // ---------- 睡觉 / 行走 / 主循环 ----------
 function sleepNow() { sleeping = true; walking = null; setPose('sleep'); say('……zzz', 2500); }
-function wake(silent) { if (!sleeping) return; sleeping = false; setPose(restPose()); if (!silent) say(pick(LINES.wake)); }
+function wake(silent) { if (!sleeping) return; sleeping = false; setPose(restPose()); if (!silent) say(_t(pick(LINES.wake))); }
 function startWalk() {
   const w = cur().w; const minX = w * .25, maxX = stage.clientWidth - w * .25;
   let tx = Math.max(minX, Math.min(maxX, cx + rand(-300, 300)));
@@ -359,7 +360,7 @@ setInterval(() => {
     else { setPose(Math.random() < .3 ? 'talk' : 'idle', 1800); nextDecision = t + rand(6000, 14000); }
   }
   if (!agentPose && !mediaPose && !sleeping && !walking && t - lastInteract > 5 * 60 * 1000) sleepNow();
-  if (t - lastCare > 45 * 60 * 1000 && !sleeping) { lastCare = t; const l = pick(LINES.care); if (imgs.drink && /水/.test(l)) doAction('drink', true); else setPose('talk', 5000); say(l, 8000); }
+  if (t - lastCare > 45 * 60 * 1000 && !sleeping) { lastCare = t; const l = pick(LINES.care); if (imgs.drink && /水/.test(l)) doAction('drink', true); else setPose('talk', 5000); say(_t(l), 8000); }
 }, 16);
 window.addEventListener('resize', () => { cx = Math.max(60, Math.min(stage.clientWidth - 60, cx)); render(); });
 
@@ -368,12 +369,12 @@ function chip(label, on) { const b = document.createElement('button'); b.classNa
 function buildBar() {
   const o = $('#outfits'); OUTFITS.forEach(([id, name]) => { const b = chip(name, () => { lastInteract = now(); setOutfit(id, true, true); }); b.dataset.id = id; o.appendChild(b); });
   const a = $('#actions'); ACTIONS.forEach(([id, name]) => a.appendChild(chip(name, () => { lastInteract = now(); doAction(id); syncAct('action', id); })));
-  const sel = document.createElement('select'); sel.id = 'role'; sel.title = '聊天角色';
+  const sel = document.createElement('select'); sel.id = 'role'; sel.title = _t('聊天角色');
   sel.style.cssText = 'font:inherit;padding:2px 6px;border-radius:8px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#f7f7f5);color:inherit';
   ROLES.forEach((r) => { const op = document.createElement('option'); op.value = r.id; op.textContent = r.name; sel.appendChild(op); });
-  sel.onchange = () => { S.role = sel.value; S.sharedAt = Date.now(); saveState(); history.length = 0; say('我现在是「' + ROLES.find((r) => r.id === S.role).name + '」啦。'); pushShared(); };
+  sel.onchange = () => { S.role = sel.value; S.sharedAt = Date.now(); saveState(); history.length = 0; say(_t('我现在是「{0}」啦。', ROLES.find((r) => r.id === S.role).name)); pushShared(); };
   $('#actions').appendChild(sel);
-  $('#sync').onchange = (e) => { S.sync = e.target.checked; saveState(); if (S.sync) { say('好，设置和我的话都会同步给桌面版。'); pingDesktop(); } };
+  $('#sync').onchange = (e) => { S.sync = e.target.checked; saveState(); if (S.sync) { say(_t('好，设置和我的话都会同步给桌面版。')); pingDesktop(); } };
 }
 function markOutfit() { document.querySelectorAll('#outfits .chip').forEach((b) => b.classList.toggle('on', b.dataset.id === S.outfit)); }
 let offlineN = 0;
@@ -388,60 +389,60 @@ async function pingDesktop() {
   offlineN = on ? 0 : offlineN + 1;
   { const p = (navigator.userAgent || '') + ' ' + (navigator.platform || ''); const me = /Mac/i.test(p) ? 'mac' : /Linux|X11/i.test(p) && !/Android/i.test(p) ? 'linux' : 'win'; document.querySelectorAll('#dl a').forEach((e) => e.classList.toggle('me', e.dataset.os === me)); }       // 突出当前系统对应的下载按钮
   $('#dl').classList.toggle('hidden', on || offlineN < 2);                        // 连续两次没连上桌面版才提示；提示只给链接，不自动下载
-  dot.className = 'dot ' + (on ? 'on' : 'off'); dot.title = on ? '桌面版在线' : '未检测到桌面版';
+  dot.className = 'dot ' + (on ? 'on' : 'off'); dot.title = on ? _t('桌面版在线') : _t('未检测到桌面版');
   $('#hint').textContent = on
-    ? '桌面版在线。想让它用 Cindy 的模型聊天：桌面版右键 → 设置 → 对话来源选“Cindy 模型”（需保持本页面打开）。'
-    : '未检测到桌面版桌宠。安装并启动桌面版后，这里会亮绿点；在桌面版右键勾选“跟随 Cindy”，它会随 Cindy 自动出现。';
+    ? _t('桌面版在线。想让它用 Cindy 的模型聊天：桌面版右键 → 设置 → 对话来源选“Cindy 模型”（需保持本页面打开）。')
+    : _t('未检测到桌面版桌宠。安装并启动桌面版后，这里会亮绿点；在桌面版右键勾选“跟随 Cindy”，它会随 Cindy 自动出现。');
 }
 
 // ---------- 工作台：状态 / 用量与预算 / 项目 / 任务 ----------
 const dash = $('#dash'); let dashOpen = false, dashTimer = 0;
-const rel = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? '刚刚' : s < 3600 ? Math.round(s / 60) + ' 分钟前' : s < 86400 ? Math.round(s / 3600) + ' 小时前' : Math.round(s / 86400) + ' 天前'; };
-const STATUS_LABEL = { running: ['运行中', '#5b6cff'], awaiting: ['等你处理', '#e6a100'], error: ['出错', '#e5484d'], done: ['完成', '#30a46c'], idle: ['空闲', '#8d8d99'] };
+const rel = (t) => { const s = Math.max(0, (Date.now() - t) / 1000); return s < 60 ? _t('刚刚') : s < 3600 ? _t('{0} 分钟前', Math.round(s / 60)) : s < 86400 ? _t('{0} 小时前', Math.round(s / 3600)) : _t('{0} 天前', Math.round(s / 86400)); };
+const STATUS_LABEL = _T({ running: ['运行中', '#5b6cff'], awaiting: ['等你处理', '#e6a100'], error: ['出错', '#e5484d'], done: ['完成', '#30a46c'], idle: ['空闲', '#8d8d99'] });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 function renderStatusLine() { const e = $('#dashState'); if (e) e.textContent = (STATE_TEXT[AG.state] || AG.state) + (AG.model ? ' · ' + AG.model : '') + (AG.project ? ' · ' + AG.project : ''); }
 function renderUsage(u) {
   if (!u) return; AU = u;
-  $('#uToday').textContent = fmtN(u.today.total) + ' tokens'; $('#uTodayD').textContent = `输入 ${fmtN(u.today.in)} · 输出 ${fmtN(u.today.out)} · ${u.today.turns} 轮`;
+  $('#uToday').textContent = fmtN(u.today.total) + ' tokens'; $('#uTodayD').textContent = _t('输入 {0} · 输出 {1} · {2} 轮', fmtN(u.today.in), fmtN(u.today.out), u.today.turns);
   $('#uMonth').textContent = fmtN(u.month.total) + ' tokens';
-  const bar = (id, lbl, r) => { const e = $(id); e.textContent = ''; if (!r) { e.appendChild(el('div', 'sub', lbl + '：未设置预算')); return; }
-    e.appendChild(el('div', 'sub', `${lbl}：已用 ${fmtN(r.used)} / ${fmtN(r.limit)}，剩余约 ${r.pct}%`));
+  const bar = (id, lbl, r) => { const e = $(id); e.textContent = ''; if (!r) { e.appendChild(el('div', 'sub', lbl + _t('：未设置预算'))); return; }
+    e.appendChild(el('div', 'sub', _t('{0}：已用 {1} / {2}，剩余约 {3}%', lbl, fmtN(r.used), fmtN(r.limit), r.pct)));
     const tr = el('div', 'track'); const i = el('i'); i.style.width = r.pct + '%'; if (r.pct <= 10) i.className = 'low'; tr.appendChild(i); e.appendChild(tr); };
-  bar('#bDaily', '今日', u.remaining.daily); bar('#bMonthly', '本月', u.remaining.monthly);
+  bar('#bDaily', _t('今日'), u.remaining.daily); bar('#bMonthly', _t('本月'), u.remaining.monthly);
   if (document.activeElement !== $('#budDaily')) $('#budDaily').value = u.budget.daily || '';
   if (document.activeElement !== $('#budMonthly')) $('#budMonthly').value = u.budget.monthly || '';
   const c = $('#uChart'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
   const max = Math.max(1, ...u.week.map((d) => d.total)); const w = c.width / 7;
   u.week.forEach((d, i) => { const h = Math.round((c.height - 18) * d.total / max); g.fillStyle = i === 6 ? '#5b6cff' : '#8d96ff'; g.fillRect(i * w + 6, c.height - 14 - h, w - 12, h);
     g.fillStyle = '#8d8d99'; g.font = '10px sans-serif'; g.fillText(d.day, i * w + 6, c.height - 2); });
-  $('#uModels').textContent = u.topModels.length ? '今日模型：' + u.topModels.map((m) => m[0] + ' ' + fmtN(m[1])).join('，') : '';
+  $('#uModels').textContent = u.topModels.length ? _t('今日模型：') + u.topModels.map((m) => m[0] + ' ' + fmtN(m[1])).join(_t('，')) : '';
 }
 function renderProject(pr) {
   const box = $('#pBox'); box.textContent = '';
-  if (!pr || !pr.scan) { box.appendChild(el('div', 'sub', '还没有选择项目文件夹。选择后，我可以帮你数数文件、看看语言占比、提醒 TODO（只读统计，不上传）。')); return; }
+  if (!pr || !pr.scan) { box.appendChild(el('div', 'sub', _t('还没有选择项目文件夹。选择后，我可以帮你数数文件、看看语言占比、提醒 TODO（只读统计，不上传）。'))); return; }
   const s = pr.scan;
   box.appendChild(el('div', 'pname', pr.name + (s.pkg && s.pkg.version ? '  v' + s.pkg.version : '')));
   if (s.readmeTitle) box.appendChild(el('div', 'sub', s.readmeTitle));
-  box.appendChild(el('div', 'sub', `${s.files} 个文件 · ${s.dirs} 个目录 · ${(s.bytes / 1048576).toFixed(1)} MB${s.truncated ? '（已截断统计）' : ''}`));
+  box.appendChild(el('div', 'sub', _t('{0} 个文件 · {1} 个目录 · {2} MB', s.files, s.dirs, (s.bytes / 1048576).toFixed(1)) + (s.truncated ? _t('（已截断统计）') : '')));
   s.languages.forEach((l) => { const row = el('div', 'lang'); row.appendChild(el('span', '', l.name)); const tr = el('div', 'track'); const i = el('i'); i.style.width = l.pct + '%'; tr.appendChild(i); row.appendChild(tr); row.appendChild(el('span', 'sub', l.pct + '%')); box.appendChild(row); });
   box.appendChild(el('div', 'sub', `TODO ${s.todo} · FIXME ${s.fixme}`));
-  if (s.git) box.appendChild(el('div', 'sub', 'Git：' + (s.git.branch || '未知分支') + (s.git.lastCommit ? ` · ${rel(s.git.lastCommit.at)}「${s.git.lastCommit.message}」` : '')));
-  if (s.recent.length) { box.appendChild(el('div', 'sub', '最近改动：')); s.recent.forEach((r) => box.appendChild(el('div', 'file', r.path + '  ' + rel(r.at)))); }
-  box.appendChild(el('div', 'sub', '扫描于 ' + rel(pr.scannedAt)));
+  if (s.git) box.appendChild(el('div', 'sub', _t('Git：') + (s.git.branch ? s.git.branch.replace('（分离 HEAD）', _t('（分离 HEAD）')) : _t('未知分支')) + (s.git.lastCommit ? _t(' · {0}「{1}」', rel(s.git.lastCommit.at), s.git.lastCommit.message) : '')));
+  if (s.recent.length) { box.appendChild(el('div', 'sub', _t('最近改动：'))); s.recent.forEach((r) => box.appendChild(el('div', 'file', r.path + '  ' + rel(r.at)))); }
+  box.appendChild(el('div', 'sub', _t('扫描于 {0}', rel(pr.scannedAt))));
 }
 async function renderTasks() {
   const r = await request({ type: 'tasks', fresh: true }, 20000); const box = $('#tList'); box.textContent = '';
-  if (!r.ok) { box.appendChild(el('div', 'sub', '读取任务失败：' + (r.error || '') + (/PERMISSION/.test(r.error || '') ? '（可在插件详情页点“确认任务查看权限”）' : ''))); return; }
-  if (!r.supported) { box.appendChild(el('div', 'sub', '当前 Cindy 版本还没有开放“查看项目任务”接口。')); return; }
-  if (r.needProject) { box.appendChild(el('div', 'sub', '先切换到一个会话，或在上面选择项目文件夹。')); return; }
-  if (!r.tasks.length) { box.appendChild(el('div', 'sub', '这个项目暂时没有任务。')); return; }
+  if (!r.ok) { box.appendChild(el('div', 'sub', _t('读取任务失败：') + (r.error || '') + (/PERMISSION/.test(r.error || '') ? _t('（可在插件详情页点“确认任务查看权限”）') : ''))); return; }
+  if (!r.supported) { box.appendChild(el('div', 'sub', _t('当前 Cindy 版本还没有开放“查看项目任务”接口。'))); return; }
+  if (r.needProject) { box.appendChild(el('div', 'sub', _t('先切换到一个会话，或在上面选择项目文件夹。'))); return; }
+  if (!r.tasks.length) { box.appendChild(el('div', 'sub', _t('这个项目暂时没有任务。'))); return; }
   const cnt = {}; r.tasks.forEach((t) => { cnt[t.status] = (cnt[t.status] || 0) + 1; });
   box.appendChild(el('div', 'sub', Object.entries(cnt).map(([k, v]) => (STATUS_LABEL[k] || [k])[0] + ' ' + v).join(' · ')));
   r.tasks.slice(0, 12).forEach((t) => {
     const row = el('div', 'task'); const lb = STATUS_LABEL[t.status] || [t.status, '#8d8d99'];
     const chip = el('span', 'chip2', lb[0]); chip.style.background = lb[1]; row.appendChild(chip);
-    row.appendChild(el('span', 'ttl', t.title || '（无标题）')); row.appendChild(el('span', 'sub', rel(t.lastActivityAt)));
-    const open = el('button', 'mini', '打开'); open.onclick = () => request({ type: 'task-open', id: t.id }, 8000); row.appendChild(open); box.appendChild(row);
+    row.appendChild(el('span', 'ttl', t.title || _t('（无标题）'))); row.appendChild(el('span', 'sub', rel(t.lastActivityAt)));
+    const open = el('button', 'mini', _t('打开')); open.onclick = () => request({ type: 'task-open', id: t.id }, 8000); row.appendChild(open); box.appendChild(row);
   });
 }
 async function refreshDash() {
@@ -454,9 +455,9 @@ function setDash(on) {
 }
 $('#dashBtn').onclick = () => setDash(!dashOpen);
 $('#dashClose').onclick = () => setDash(false);
-$('#budSave').onclick = async () => { const r = await request({ type: 'budget-set', daily: +$('#budDaily').value || 0, monthly: +$('#budMonthly').value || 0, fresh: true }, 15000); if (r.ok) { renderUsage(r.usage); hintSync('预算已保存。'); } };
-$('#pPick').onclick = async () => { $('#pBox').textContent = '请在弹出的窗口里选择项目文件夹…'; const r = await request({ type: 'project-pick', fresh: true }, 190000); if (r.ok) { renderProject(r.project); renderTasks(); say('看完啦，这个项目我大概有数了。', 5000); } else { refreshDash(); hintSync(r.error || '没有选择文件夹'); } };
-$('#pScan').onclick = async () => { const r = await request({ type: 'project-scan', fresh: true }, 30000); if (r.ok) renderProject(r.project); else hintSync(r.error || '扫描失败'); };
+$('#budSave').onclick = async () => { const r = await request({ type: 'budget-set', daily: +$('#budDaily').value || 0, monthly: +$('#budMonthly').value || 0, fresh: true }, 15000); if (r.ok) { renderUsage(r.usage); hintSync(_t('预算已保存。')); } };
+$('#pPick').onclick = async () => { $('#pBox').textContent = _t('请在弹出的窗口里选择项目文件夹…'); const r = await request({ type: 'project-pick', fresh: true }, 190000); if (r.ok) { renderProject(r.project); renderTasks(); say(_t('看完啦，这个项目我大概有数了。'), 5000); } else { refreshDash(); hintSync(_t(r.error) || _t('没有选择文件夹')); } };
+$('#pScan').onclick = async () => { const r = await request({ type: 'project-scan', fresh: true }, 30000); if (r.ok) renderProject(r.project); else hintSync(_t(r.error) || _t('扫描失败')); };
 
 // ---------- 启动 ----------
 (async function init() {
@@ -465,7 +466,7 @@ $('#pScan').onclick = async () => { const r = await request({ type: 'project-sca
   imgs = await loadOutfit(S.outfit in sets || OUTFITS.some((x) => x[0] === S.outfit) ? S.outfit : 'default'); markOutfit();
   cx = stage.clientWidth * 0.5; render();
   const h = new Date().getHours();
-  const hi = h < 5 ? '这么晚还没睡……我陪你一会儿，但别太晚。' : h < 11 ? '早上好。今天也一起加油吧。' : h < 14 ? '中午啦，记得吃饭。' : h < 18 ? '下午好，要不要喝点水？' : h < 23 ? '晚上好，今天辛苦了。' : '夜深了，快去休息吧。';
+  const hi = _t(h < 5 ? '这么晚还没睡……我陪你一会儿，但别太晚。' : h < 11 ? '早上好。今天也一起加油吧。' : h < 14 ? '中午啦，记得吃饭。' : h < 18 ? '下午好，要不要喝点水？' : h < 23 ? '晚上好，今天辛苦了。' : '夜深了，快去休息吧。');
   setTimeout(() => { setPose('talk', 4500); say(hi, 6000); }, 500);
   pingDesktop(); setInterval(pingDesktop, 8000);
   request({ type: 'dashboard', fresh: true }, 20000).then((r) => { if (r && r.ok) { AU = r.usage; if (r.agent) onAgent(r.agent, r.usage); } }); setInterval(() => fetch('/wake').catch(() => {}), 40000);

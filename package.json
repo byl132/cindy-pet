@@ -22,6 +22,8 @@
     "files": [
       "main.js",
       "preload.js",
+      "i18n.js",
+      "locales/**/*",
       "media.js",
       "scripts/cindy-ui.ps1",
       "scripts/cindy-ui-mac.js",

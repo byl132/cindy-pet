@@ -9,7 +9,12 @@
   "icon": "assets/icon.png",
   "readme": {
     "en": "README.md",
-    "zh-CN": "README.zh-CN.md"
+    "zh-CN": "README.zh-CN.md",
+    "es": "README.md"
+  },
+  "locales": {
+    "en": "locales/en.json",
+    "es": "locales/es.json"
   },
   "kind": "chip",
   "entry": "main.js",

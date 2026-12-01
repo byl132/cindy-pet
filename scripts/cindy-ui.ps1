@@ -58,6 +58,12 @@ function Flat($root, $limit) {
   Rec $root 0
   return ,$list
 }
+# Cindy 界面按钮文字：简体中文 / Español / English（与 ui-cards.js 保持一致）。Cindy 切到其他界面语言时也能认出卡片。
+$QAnchor = @('收起问题卡片', 'Minimizar pregunta', 'Minimize question prompt')
+$QSkip = '^(跳过|Omitir|Skip)'; $QExtra = '^(输入其他回答|开始语音输入|Escribe algo más|Iniciar entrada de voz|Type something else|Start voice input)'
+$Deny = '^(拒绝|Denegar|Rechazar|Deny)'; $Allow = '^(允许|Permitir|Allow)'; $AllowOnce = '^(允许一次|Permitir una vez|Allow once)'
+$BtnText = '^(拒绝|允许一次|允许|Denegar|Rechazar|Permitir una vez|Permitir|Deny|Allow once|Allow|Esc|Enter)$'
+$Submit = '^(提交|确认|下一步|发送|Enviar respuesta|Enviar|Confirmar|Siguiente|Send answer|Send|Confirm|Next)$'
 function Scan {
   $win = CindyWin; if (-not $win) { return @{ items = @(); cindy = $false } }
   $cached = $win.GetUpdatedCache($CacheReq)
@@ -65,14 +71,15 @@ function Scan {
   # ① 提问卡：以“收起问题卡片”为锚
   for ($i = 0; $i -lt $nodes.Count; $i++) {
     $b = $nodes[$i]
-    if ($b.t -eq 'Button' -and $b.n -eq '收起问题卡片') {
+    if ($b.t -eq 'Button' -and $QAnchor -contains $b.n) {
       $header = ''; if ($i -gt 0 -and $nodes[$i - 1].t -eq 'Text') { $header = $nodes[$i - 1].n }
       $q = ''; $opts = @(); $j = $i + 1
       while ($j -lt $nodes.Count -and $nodes[$j].d -ge $b.d) {
         $x = $nodes[$j]
         if ($x.d -eq $b.d -and $x.t -eq 'Text' -and $opts.Count -eq 0) { $q = $q + $x.n }
         elseif ($x.d -eq $b.d -and $x.t -eq 'Button') {
-          if ($x.n -match '^(输入其他回答|开始语音输入|跳过)') { if ($x.n -like '跳过*') { break } else { $j++; continue } }
+          if ($x.n -match $QSkip) { break }
+          if ($x.n -match $QExtra) { $j++; continue }
           $texts = @(); $k = $j + 1
           while ($k -lt $nodes.Count -and $nodes[$k].d -gt $b.d) { if ($nodes[$k].t -eq 'Text') { $texts += $nodes[$k].n }; $k++ }
           $label = if ($texts.Count) { $texts[0] } else { $x.n }
@@ -88,14 +95,14 @@ function Scan {
   # ② 命令 / 权限确认卡：以“拒绝”+“允许…”按钮为锚。缓存树里直接取祖先链上的文本，不再向上逐层实时 Flat。
   for ($i = 0; $i -lt $nodes.Count; $i++) {
     $d = $nodes[$i]
-    if ($d.t -eq 'Button' -and $d.n -match '^拒绝') {
-      $allow = $null; for ($k = $i + 1; $k -lt [Math]::Min($nodes.Count, $i + 14); $k++) { if ($nodes[$k].t -eq 'Button' -and $nodes[$k].n -match '^允许') { $allow = $nodes[$k]; break } }
+    if ($d.t -eq 'Button' -and $d.n -match $Deny) {
+      $allow = $null; for ($k = $i + 1; $k -lt [Math]::Min($nodes.Count, $i + 14); $k++) { if ($nodes[$k].t -eq 'Button' -and $nodes[$k].n -match $Allow) { $allow = $nodes[$k]; break } }
       if (-not $allow) { continue }
       # 从锚点向上收集同层及上层的文本（缓存树按 d 深度排列，往前找最近的上层文本即可）
       $texts = @(); $prev = ''
       for ($k = $i; $k -ge [Math]::Max(0, $i - 120); $k--) {
         $x = $nodes[$k]
-        if ($x.t -eq 'Text' -and $x.n -and $x.n -ne $prev -and $x.n -notmatch '^(拒绝|允许一次|允许|Esc|Enter)$') { $texts = @($x.n) + $texts; $prev = $x.n }
+        if ($x.t -eq 'Text' -and $x.n -and $x.n -ne $prev -and $x.n -notmatch $BtnText) { $texts = @($x.n) + $texts; $prev = $x.n }
         if ($texts.Count -ge 6) { break }
       }
       if ($texts.Count -ge 2) {
@@ -121,10 +128,10 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
       $nodes = $r.nodes; $target = $null
       foreach ($n in $nodes) {
         if ($n.t -ne 'Button') { continue }
-        if ($cmd.target -eq 'allow' -and $n.n -match '^允许一次') { $target = $n; break }
-        if ($cmd.target -eq 'deny' -and $n.n -match '^拒绝') { $target = $n; break }
+        if ($cmd.target -eq 'allow' -and $n.n -match $AllowOnce) { $target = $n; break }
+        if ($cmd.target -eq 'deny' -and $n.n -match $Deny) { $target = $n; break }
         if ($cmd.target -eq 'option' -and $n.n.StartsWith([string]$cmd.label)) { $target = $n; break }
-        if ($cmd.target -eq 'submit' -and $n.n -match '^(提交|确认|下一步|发送)$') { $target = $n; break }
+        if ($cmd.target -eq 'submit' -and $n.n -match $Submit) { $target = $n; break }
       }
       if (-not $target) { Out @{ id = $cmd.id; ok = $false; error = 'nobutton' }; continue }
       $pat = $null

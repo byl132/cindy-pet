@@ -1,5 +1,6 @@
 const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, session, desktopCapturer, dialog, systemPreferences, Notification, shell } = require('electron');
 const uiCards = require('./ui-cards.js');
+const i18n = require('./i18n'); const _t = i18n.t;
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -43,6 +44,7 @@ const DEFAULT_CONFIG = {
   autoPeek: false, gravity: false, dock: null, sharedAt: 0, mediaSense: true, musicDance: true,          // autoPeek 默认关闭：不要让桌宠自己跑去趴边
   state: { mood: 70, energy: 80, firstDay: today(), ruaTotal: 0, chatTotal: 0, focusDone: 0, moodLog: [] },
   reminders: [],
+  lang: 'auto',                                    // 界面语言：auto（跟随系统，西班牙语系统用 es，其余中文）| zh-CN | es
   autoUpdateCheck: true, updateSkip: ''            // 自动检查更新；updateSkip：用户点了“本次跳过”的版本号
 };
 
@@ -74,19 +76,19 @@ async function checkUpdate(manual) {
       plog('[update] 有新版本', local, '->', remote);
       // 桌宠播报 + 显示按钮；用户点“本次跳过”的版本不再自动提醒（手动检查仍然提醒）
       if (manual || cfg.updateSkip !== remote) {
-        toPet('pet:say', { text: `有新版本 v${remote} 了！我先帮你把安装包下好，下完就可以直接更新～`, mood: 'happy' });
+        toPet('pet:say', { text: _t('有新版本 v{0} 了！我先帮你把安装包下好，下完就可以直接更新～', remote), mood: 'happy' });
         toPet('update:available', info);
         showUpdateNotification(info);
         // 发现新版本即自动后台下载（多镜像回退）；下载失败会回退提示手动下载
         downloadUpdate(info).catch((e) => plog('[update] 后台下载异常', e.message));
       }
     } else if (manual) {
-      toPet('pet:say', { text: `已经是最新版本 v${local} 了，不用担心～`, mood: 'talk' });
+      toPet('pet:say', { text: _t('已经是最新版本 v{0} 了，不用担心～', local), mood: 'talk' });
     }
     return info;
   } catch (e) {
     plog('[update] 检查失败', e.message);
-    if (manual) toPet('pet:say', { text: '检查更新没成功，可能是网络问题，稍后再试试吧。', mood: 'comfort' });
+    if (manual) toPet('pet:say', { text: _t('检查更新没成功，可能是网络问题，稍后再试试吧。'), mood: 'comfort' });
     return { error: String(e.message || e) };
   } finally { updateBusy = false; }
 }
@@ -94,8 +96,8 @@ function showUpdateNotification(info) {
   try {
     if (!Notification.isSupported()) return;
     const n = new Notification({
-      title: `Cindy 桌宠有新版本 v${info.latest}`,
-      body: info.downloaded ? `安装包已下载到 ${info.file}，退出时自动安装。` : (info.downloading ? `正在后台下载安装包（${info.pct}%）…` : `当前 v${info.current}。点击通知打开下载页。`),
+      title: _t('Cindy 桌宠有新版本 v{0}', info.latest),
+      body: info.downloaded ? _t('安装包已下载到 {0}，退出时自动安装。', info.file) : (info.downloading ? _t('正在后台下载安装包（{0}%）…', info.pct) : _t('当前 v{0}。点击通知打开下载页。', info.current)),
       icon: path.join(__dirname, 'build', 'icon.png')
     });
     n.on('click', () => { if (info.downloaded && info.file) shell.openPath(path.dirname(info.file)); else shell.openExternal(info.url); });
@@ -120,7 +122,7 @@ async function downloadUpdate(info) {
   if (dlState && (dlState.downloading || dlState.downloaded)) return dlState;
   const name = updateInstallerName();
   const asset = (info.assets || []).find((a) => a && a.name === name);
-  if (!asset || !asset.browser_download_url) return { error: 'release 里没有本平台的安装包' };
+  if (!asset || !asset.browser_download_url) return { error: _t('release 里没有本平台的安装包') };
   const dst = path.join(app.getPath('temp'), `cindy-pet-update-${info.latest}-${name}`);
   dlState = { ver: info.latest, pct: 0, file: dst, downloaded: false, downloading: true, installing: false, got: 0, total: asset.size || 0 };
   toPet('update:progress', { ...dlState });
@@ -156,12 +158,12 @@ async function downloadUpdate(info) {
       }
       clearTimeout(stallTimer);
       await new Promise((res) => out.end(res));
-      if (asset.size && fs.statSync(dst).size !== asset.size) throw new Error(`大小不符：${fs.statSync(dst).size} != ${asset.size}`);
+      if (asset.size && fs.statSync(dst).size !== asset.size) throw new Error(_t('大小不符：{0} != {1}', fs.statSync(dst).size, asset.size));
       dlState.downloading = false; dlState.downloaded = true; dlState.pct = 100;
       plog('[update] 下载完成', dst, fs.statSync(dst).size);
       toPet('update:progress', { ...dlState });
       showUpdateNotification({ ...info, downloaded: true, file: dst });
-      toPet('pet:say', { text: `新版本 v${info.latest} 下载好了！点我身上的卡片就可以更新，也可以等退出时自动装～`, mood: 'happy' });
+      toPet('pet:say', { text: _t('新版本 v{0} 下载好了！点我身上的卡片就可以更新，也可以等退出时自动装～', info.latest), mood: 'happy' });
       toPet('update:available', { ...info, downloaded: true, file: dst });
       return dlState;
     } catch (e) {
@@ -169,22 +171,22 @@ async function downloadUpdate(info) {
       plog('[update] 下载中断(第' + attempt + '轮)', lastErr);
       if (dlAbort && dlAbort.signal.aborted && !/timeout/i.test(lastErr)) {
         // 用户主动取消
-        dlState.downloading = false; return { ...dlState, error: '已取消' };
+        dlState.downloading = false; return { ...dlState, error: _t('已取消') };
       }
       dlAbort = new AbortController();
       await new Promise((res) => setTimeout(res, 3000 * attempt));   // 退避后重试（文件保留，续传）
     }
   }
   dlState.downloading = false;
-  const err = `下载重试 ${DL_MAX_RETRIES} 轮都没完成，请手动下载：${info.url}`;
-  toPet('pet:say', { text: '安装包下载没成功…可能是网络问题，稍后再试，或手动去 GitHub 下载。', mood: 'comfort' });
+  const err = _t('下载重试 {0} 轮都没完成，请手动下载：{1}', DL_MAX_RETRIES, info.url);
+  toPet('pet:say', { text: _t('安装包下载没成功…可能是网络问题，稍后再试，或手动去 GitHub 下载。'), mood: 'comfort' });
   return { ...dlState, error: err, lastError: lastErr };
 }
-ipcMain.handle('update:download', () => { if (!lastUpdateInfo || !lastUpdateInfo.newer) return { error: '没有可用的新版本' }; return downloadUpdate(lastUpdateInfo); });
+ipcMain.handle('update:download', () => { if (!lastUpdateInfo || !lastUpdateInfo.newer) return { error: _t('没有可用的新版本') }; return downloadUpdate(lastUpdateInfo); });
 ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('update:dlstate', () => dlState ? { ...dlState } : null);
 function installUpdate() {
-  if (!dlState || !dlState.downloaded || !fs.existsSync(dlState.file)) return { error: '安装包还没下载好' };
+  if (!dlState || !dlState.downloaded || !fs.existsSync(dlState.file)) return { error: _t('安装包还没下载好') };
   if (dlState.installing) return { installing: true };
   dlState.installing = true;
   plog('[update] 启动安装器', dlState.file);
@@ -317,31 +319,31 @@ function createWindow() {
 
 function openSettings() {
   if (settingsWin && !settingsWin.isDestroyed()) { settingsWin.focus(); return; }
-  settingsWin = new BrowserWindow({ width: 620, height: 800, title: '桌宠设置', autoHideMenuBar: true,
+  settingsWin = new BrowserWindow({ width: 620, height: 800, title: _t('桌宠设置'), autoHideMenuBar: true,
     webPreferences: { preload, sandbox: false } });
   settingsWin.loadFile(path.join(__dirname, 'renderer', 'settings.html'));
 }
 function openPanel(tab) {
   tab = tab || 'status';
   if (panelWin && !panelWin.isDestroyed()) { panelWin.webContents.send('panel:tab', tab); panelWin.show(); panelWin.focus(); return; }
-  panelWin = new BrowserWindow({ width: 480, height: 700, title: '桌宠面板', autoHideMenuBar: true, backgroundColor: '#16152a',
+  panelWin = new BrowserWindow({ width: 480, height: 700, title: _t('桌宠面板'), autoHideMenuBar: true, backgroundColor: '#16152a',
     webPreferences: { preload, sandbox: false } });
   panelWin.loadFile(path.join(__dirname, 'renderer', 'panel.html'), { query: { tab } });
 }
 
 function activeRole() { return cfg.roles.find(r => r.id === cfg.activeRole) || cfg.roles[0]; }
 const COMMON_RULES = (name, st) =>
-  `\n\n【规则】你是桌宠，在用户桌面上陪伴TA。用户叫“${name}”。回复必须简短口语化（1-3句，不超过60字），不用Markdown、不用列表。` +
-  `可以适度提供情绪价值：共情、肯定、鼓励、关心作息，但不要说教，不要每句都撒娇。` +
-  `你自己此刻的状态：心情${Math.round(st.mood)}/100，精力${Math.round(st.energy)}/100，可以自然地体现在语气里（心情低时更想被陪伴，精力低时有点困）。` +
-  `回复最开头必须加一个情绪标签，格式 [mood:xxx]，xxx 只能是 happy / shy / comfort / talk / idle 之一（开心用happy，害羞用shy，安慰用comfort，普通说话用talk，平淡用idle）。`;
+  _t('\n\n【规则】你是桌宠，在用户桌面上陪伴TA。用户叫“{0}”。回复必须简短口语化（1-3句，不超过60字），不用Markdown、不用列表。', name) +
+  _t('可以适度提供情绪价值：共情、肯定、鼓励、关心作息，但不要说教，不要每句都撒娇。') +
+  _t('你自己此刻的状态：心情{0}/100，精力{1}/100，可以自然地体现在语气里（心情低时更想被陪伴，精力低时有点困）。', Math.round(st.mood), Math.round(st.energy)) +
+  _t('回复最开头必须加一个情绪标签，格式 [mood:xxx]，xxx 只能是 happy / shy / comfort / talk / idle 之一（开心用happy，害羞用shy，安慰用comfort，普通说话用talk，平淡用idle）。');
 
 // ---------- 配置 / 状态 IPC ----------
 ipcMain.handle('config:get', () => cfg);
 ipcMain.handle('config:set', (_e, patch) => {
   const prev = { o: cfg.outfit, r: cfg.activeRole, n: cfg.userName };
   cfg = { ...cfg, ...patch, api: { ...cfg.api, ...(patch.api || {}) }, state: { ...cfg.state, ...(patch.state || {}) } };
-  saveConfig(); broadcast('config:changed', cfg); startServer(); applyFollow(); applyMediaSense(); controlLoopback();
+  saveConfig(); broadcast('config:changed', cfg); startServer(); applyFollow(); applyMediaSense(); controlLoopback(); applyLang();
   if (prev.o !== cfg.outfit || prev.r !== cfg.activeRole || prev.n !== cfg.userName) touchShared('local');
   return cfg;
 });
@@ -382,7 +384,7 @@ setInterval(() => {
   const t = Date.now(); let changed = false;
   for (const r of [...cfg.reminders]) {
     if (r.at > t) continue;
-    toPet('pet:say', { text: `提醒：${r.text}`, mood: 'talk' });
+    toPet('pet:say', { text: _t('提醒：{0}', r.text), mood: 'talk' });
     if (r.repeat === 'daily') { while (r.at <= t) r.at += 86400000; } else cfg.reminders = cfg.reminders.filter(x => x.id !== r.id);
     changed = true;
   }
@@ -392,17 +394,17 @@ setInterval(() => {
 // ---------- 聊天 ----------
 ipcMain.handle('chat:send', async (_e, { messages }) => {
   const role = activeRole();
-  const system = role.prompt + COMMON_RULES(cfg.userName, cfg.state);
+  const system = _t(role.prompt) + COMMON_RULES(_t(cfg.userName), cfg.state);     // 默认角色 / 默认称呼按界面语言给，用户改过的原样用
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), cfg.chatBackend === 'cindy' ? 90000 : 60000);
   try {
     if (cfg.chatBackend === 'cindy') {
       const res = await fetch(cfg.relayUrl.replace(/\/+$/, '') + '/chat', {
         method: 'POST', signal: ctrl.signal, headers: { 'Content-Type': 'application/json', 'X-Desk-Pet': '1' },
-        body: JSON.stringify({ system, messages, roleName: role.name })
+        body: JSON.stringify({ system, messages, roleName: _t(role.name) })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) return { ok: false, error: data.error || ('Cindy 中继 HTTP ' + res.status) };
+      if (!res.ok || !data.ok) return { ok: false, error: _t(data.error) || (_t('Cindy 中继 HTTP ') + res.status) };
       return { ok: true, text: data.text };
     }
     const api = cfg.api; const type = api.type || 'openai';
@@ -440,11 +442,11 @@ ipcMain.handle('chat:send', async (_e, { messages }) => {
       if (!res.ok) return { ok: false, error: data?.error?.message || ('HTTP ' + res.status) };
       text = data?.choices?.[0]?.message?.content;
     }
-    if (!text) return { ok: false, error: '模型没有返回内容' };
+    if (!text) return { ok: false, error: _t('模型没有返回内容') };
     return { ok: true, text };
   } catch (e) {
-    const msg = e.name === 'AbortError' ? '请求超时' : String(e.message || e);
-    return { ok: false, error: cfg.chatBackend === 'cindy' ? ('连不上 Cindy 中继（请确认 Cindy 里已安装并启用“桌宠联动”插件，并打开“桌宠”页面）：' + msg) : msg };
+    const msg = e.name === 'AbortError' ? _t('请求超时') : String(e.message || e);
+    return { ok: false, error: cfg.chatBackend === 'cindy' ? (_t('连不上 Cindy 中继（请确认 Cindy 里已安装并启用“桌宠联动”插件，并打开“桌宠”页面）：') + msg) : msg };
   } finally { clearTimeout(timer); }
 });
 
@@ -479,38 +481,53 @@ function buildMenu() {
   const send = (a, v) => toPet('menu:action', a, v);
   const panel = (label, tab) => ({ label, click: () => openPanel(tab) });
   return Menu.buildFromTemplate([
-    { label: `好感度 ${cfg.affection || 0}　心情 ${Math.round(cfg.state.mood)}　精力 ${Math.round(cfg.state.energy)}`, enabled: false },
+    { label: _t('好感度 {0}　心情 {1}　精力 {2}', cfg.affection || 0, Math.round(cfg.state.mood), Math.round(cfg.state.energy)), enabled: false },
     { type: 'separator' },
-    { label: '聊天', click: () => send('chat') },
-    { label: '面板', submenu: [panel('状态', 'status'), panel('工作台（用量/项目）', 'work'), panel('心情打卡', 'mood'), panel('专注计时', 'focus'), panel('提醒', 'remind')] },
-    { label: '切换角色', submenu: cfg.roles.map(r => ({ label: r.name, type: 'radio', checked: r.id === cfg.activeRole,
+    { label: _t('聊天'), click: () => send('chat') },
+    { label: _t('面板'), submenu: [panel(_t('状态'), 'status'), panel(_t('工作台（用量/项目）'), 'work'), panel(_t('心情打卡'), 'mood'), panel(_t('专注计时'), 'focus'), panel(_t('提醒'), 'remind')] },
+    { label: _t('切换角色'), submenu: cfg.roles.map(r => ({ label: _t(r.name), type: 'radio', checked: r.id === cfg.activeRole,
         click: () => { cfg.activeRole = r.id; touchShared('local'); send('role', r.id); } })) },
-    { label: '换装', submenu: OUTFITS.map(o => ({ label: o.name, type: 'radio', checked: o.id === (cfg.outfit || 'default'),
+    { label: _t('换装'), submenu: OUTFITS.map(o => ({ label: _t(o.name), type: 'radio', checked: o.id === (cfg.outfit || 'default'),
         click: () => { cfg.outfit = o.id; touchShared('local'); send('outfit', o.id); } })) },
-    { label: '做个动作', submenu: ACTIONS.map(a => ({ label: a.name, click: () => send('action', a.id) })) },
-    { label: '趴在屏幕边上', submenu: [
-        { label: '趴在下边', click: () => send('dock', 'bottom') }, { label: '趴在上边', click: () => send('dock', 'top') }, { label: '趴在左边', click: () => send('dock', 'left') },
-        { label: '趴在右边', click: () => send('dock', 'right') }, { label: '回到桌面', click: () => send('dock', null) },
+    { label: _t('做个动作'), submenu: ACTIONS.map(a => ({ label: _t(a.name), click: () => send('action', a.id) })) },
+    { label: _t('趴在屏幕边上'), submenu: [
+        { label: _t('趴在下边'), click: () => send('dock', 'bottom') }, { label: _t('趴在上边'), click: () => send('dock', 'top') }, { label: _t('趴在左边'), click: () => send('dock', 'left') },
+        { label: _t('趴在右边'), click: () => send('dock', 'right') }, { label: _t('回到桌面'), click: () => send('dock', null) },
         { type: 'separator' },
-        { label: '空闲时自动趴边', type: 'checkbox', checked: !!cfg.autoPeek, click: (i) => { cfg.autoPeek = i.checked; saveConfig(); broadcast('config:changed', cfg); } }] },
-    { label: '大小', submenu: [['很小', 0.6], ['小', 0.8], ['中', 1.0], ['大', 1.2], ['很大', 1.35]].map(([n, v]) => ({
-        label: `${n} (${Math.round(v * 100)}%)`, type: 'radio', checked: Math.abs((cfg.scale || 1) - v) < 0.03, click: () => send('scale', v) })) },
-    { label: '重力（松手后落到屏幕底部）', type: 'checkbox', checked: !!cfg.gravity, click: (i) => { cfg.gravity = i.checked; saveConfig(); broadcast('config:changed', cfg); } },
-    { label: '自动行走', type: 'checkbox', checked: !!cfg.walk, click: (i) => { cfg.walk = i.checked; saveConfig(); send('walk', i.checked); } },
-    { label: '睡觉 / 叫醒', click: () => send('sleep') },
+        { label: _t('空闲时自动趴边'), type: 'checkbox', checked: !!cfg.autoPeek, click: (i) => { cfg.autoPeek = i.checked; saveConfig(); broadcast('config:changed', cfg); } }] },
+    { label: _t('大小'), submenu: [['很小', 0.6], ['小', 0.8], ['中', 1.0], ['大', 1.2], ['很大', 1.35]].map(([n, v]) => ({
+        label: `${_t(n)} (${Math.round(v * 100)}%)`, type: 'radio', checked: Math.abs((cfg.scale || 1) - v) < 0.03, click: () => send('scale', v) })) },
+    { label: _t('重力（松手后落到屏幕底部）'), type: 'checkbox', checked: !!cfg.gravity, click: (i) => { cfg.gravity = i.checked; saveConfig(); broadcast('config:changed', cfg); } },
+    { label: _t('自动行走'), type: 'checkbox', checked: !!cfg.walk, click: (i) => { cfg.walk = i.checked; saveConfig(); send('walk', i.checked); } },
+    { label: _t('睡觉 / 叫醒'), click: () => send('sleep') },
     { type: 'separator' },
-    { label: '跟随 Cindy（Cindy 运行时才显示）', type: 'checkbox', checked: !!cfg.followCindy,
+    { label: _t('跟随 Cindy（Cindy 运行时才显示）'), type: 'checkbox', checked: !!cfg.followCindy,
       click: (i) => { cfg.followCindy = i.checked; saveConfig(); applyFollow(); broadcast('config:changed', cfg); } },
-    { label: '感应音乐 / 视频（放歌时听歌、放视频时看视频）', type: 'checkbox', checked: cfg.mediaSense !== false, click: (i) => { cfg.mediaSense = i.checked; saveConfig(); applyMediaSense(); } },
-    { label: '听歌时随节拍律动（读取系统声音大小，不录音）', type: 'checkbox', checked: cfg.musicDance !== false, click: (i) => { cfg.musicDance = i.checked; saveConfig(); controlLoopback(); } },
+    { label: _t('感应音乐 / 视频（放歌时听歌、放视频时看视频）'), type: 'checkbox', checked: cfg.mediaSense !== false, click: (i) => { cfg.mediaSense = i.checked; saveConfig(); applyMediaSense(); } },
+    { label: _t('听歌时随节拍律动（读取系统声音大小，不录音）'), type: 'checkbox', checked: cfg.musicDance !== false, click: (i) => { cfg.musicDance = i.checked; saveConfig(); controlLoopback(); } },
     uiBridgeMenuItem(),
-    { label: '开机自动启动', type: 'checkbox', checked: autoStartOn(), click: (i) => setAutoStart(i.checked) },
-    { label: '设置…', click: openSettings },
-    { label: '隐藏桌宠', click: () => hidePet(true) },
-    { label: '退出', click: () => { quitting = true; app.quit(); } }
+    { label: _t('开机自动启动'), type: 'checkbox', checked: autoStartOn(), click: (i) => setAutoStart(i.checked) },
+    langMenuItem(),
+    { label: _t('设置…'), click: openSettings },
+    { label: _t('隐藏桌宠'), click: () => hidePet(true) },
+    { label: _t('退出'), click: () => { quitting = true; app.quit(); } }
   ]);
 }
 ipcMain.on('menu:show', () => buildMenu().popup({ window: win }));
+// 界面语言：设置页和菜单都能切换；切换后重建托盘菜单并重新加载已打开的页面
+function langMenuItem() {
+  const cur = cfg.lang || 'auto', set = (v) => { cfg.lang = v; saveConfig(); applyLang(); };
+  return { label: '语言 / Idioma', submenu: [{ value: 'auto', label: _t('跟随系统') }, ...Object.entries(i18n.LANGS).map(([value, label]) => ({ value, label }))]
+    .map((o) => ({ label: o.label, type: 'radio', checked: o.value === cur, click: () => set(o.value) })) };
+}
+function applyLang() {
+  const before = i18n.getLang();
+  i18n.setLang(i18n.resolve(cfg.lang, app.getPreferredSystemLanguages ? app.getPreferredSystemLanguages() : [app.getLocale()]));
+  if (i18n.getLang() === before) return;
+  updateTray();
+  for (const w of [win, settingsWin, panelWin]) if (w && !w.isDestroyed()) w.webContents.reload();
+}
+ipcMain.on('i18n:lang', (e) => { e.returnValue = i18n.getLang(); });
 
 const AUTOSTART_FILE = path.join(process.env.XDG_CONFIG_HOME || path.join(require('os').homedir(), '.config'), 'autostart', 'cindy-desktop-pet.desktop');
 function autoStartOn() { return IS_LINUX ? fs.existsSync(AUTOSTART_FILE) : app.getLoginItemSettings().openAtLogin; }
@@ -535,28 +552,29 @@ function createTray() {
   try {
     const base = nativeImage.createFromPath(path.join(__dirname, 'assets', 'default', 'idle.png'));
     const img = process.platform === 'darwin' ? base.resize({ height: 18 }) : base.resize({ width: 32 });      // macOS 菜单栏图标约 18pt
-    tray = new Tray(img); tray.setToolTip('Cindy 桌宠');
+    tray = new Tray(img); tray.setToolTip(_t('Cindy 桌宠'));
     tray.on('click', () => (win && win.isVisible() ? hidePet(true) : showPet()));
     updateTray();
   } catch (e) { console.error('tray', e.message); }
 }
 function updateTray() {
   if (!tray) return;
-  try { const r = agentSnap.usage && agentSnap.usage.remaining && agentSnap.usage.remaining.daily; tray.setToolTip('Cindy 桌宠' + (agentSnap.state && agentSnap.state !== 'idle' ? ' · ' + ({ working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' }[agentSnap.state] || agentSnap.state) : '') + (r ? ' · 今日预算剩余 ' + r.pct + '%' : '')); } catch {}
+  try { const r = agentSnap.usage && agentSnap.usage.remaining && agentSnap.usage.remaining.daily; tray.setToolTip(_t('Cindy 桌宠') + (agentSnap.state && agentSnap.state !== 'idle' ? ' · ' + _t({ working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' }[agentSnap.state] || agentSnap.state) : '') + (r ? _t(' · 今日预算剩余 ') + r.pct + '%' : '')); } catch {}
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: win && win.isVisible() ? '隐藏桌宠' : '显示桌宠', click: () => (win && win.isVisible() ? hidePet(true) : showPet()) },
-    { label: '面板：状态', click: () => openPanel('status') }, { label: '面板：工作台', click: () => openPanel('work') }, { label: '面板：心情打卡', click: () => openPanel('mood') },
-    { label: '面板：专注计时', click: () => openPanel('focus') }, { label: '面板：提醒', click: () => openPanel('remind') },
+    { label: win && win.isVisible() ? _t('隐藏桌宠') : _t('显示桌宠'), click: () => (win && win.isVisible() ? hidePet(true) : showPet()) },
+    { label: _t('面板：状态'), click: () => openPanel('status') }, { label: _t('面板：工作台'), click: () => openPanel('work') }, { label: _t('面板：心情打卡'), click: () => openPanel('mood') },
+    { label: _t('面板：专注计时'), click: () => openPanel('focus') }, { label: _t('面板：提醒'), click: () => openPanel('remind') },
     { type: 'separator' },
-    { label: '跟随 Cindy', type: 'checkbox', checked: !!cfg.followCindy, click: (i) => { cfg.followCindy = i.checked; saveConfig(); applyFollow(); } },
-    { label: '感应音乐 / 视频（放歌时听歌、放视频时看视频）', type: 'checkbox', checked: cfg.mediaSense !== false, click: (i) => { cfg.mediaSense = i.checked; saveConfig(); applyMediaSense(); } },
-    { label: '听歌时随节拍律动（读取系统声音大小，不录音）', type: 'checkbox', checked: cfg.musicDance !== false, click: (i) => { cfg.musicDance = i.checked; saveConfig(); controlLoopback(); } },
+    { label: _t('跟随 Cindy'), type: 'checkbox', checked: !!cfg.followCindy, click: (i) => { cfg.followCindy = i.checked; saveConfig(); applyFollow(); } },
+    { label: _t('感应音乐 / 视频（放歌时听歌、放视频时看视频）'), type: 'checkbox', checked: cfg.mediaSense !== false, click: (i) => { cfg.mediaSense = i.checked; saveConfig(); applyMediaSense(); } },
+    { label: _t('听歌时随节拍律动（读取系统声音大小，不录音）'), type: 'checkbox', checked: cfg.musicDance !== false, click: (i) => { cfg.musicDance = i.checked; saveConfig(); controlLoopback(); } },
     uiBridgeMenuItem(),
-    { label: '开机自动启动', type: 'checkbox', checked: autoStartOn(), click: (i) => setAutoStart(i.checked) },
+    { label: _t('开机自动启动'), type: 'checkbox', checked: autoStartOn(), click: (i) => setAutoStart(i.checked) },
     { type: 'separator' },
-    { label: `检查更新（当前 v${app.getVersion()}）`, click: () => { checkUpdate(true); updateTray(); } },
-    { label: '设置…', click: openSettings },
-    { label: '退出', click: () => { quitting = true; app.quit(); } }
+    { label: _t('检查更新（当前 v{0}）', app.getVersion()), click: () => { checkUpdate(true); updateTray(); } },
+    langMenuItem(),
+    { label: _t('设置…'), click: openSettings },
+    { label: _t('退出'), click: () => { quitting = true; app.quit(); } }
   ]));
 }
 
@@ -577,7 +595,7 @@ function cindyRunning() {
 async function pollCindy(first) {
   if (!cfg.followCindy || !win || win.isDestroyed()) return;
   const up = await cindyRunning();
-  if (up) { misses = 0; if (!win.isVisible() && !manualHidden) { showPet(); if (followHidden) toPet('pet:say', { text: 'Cindy 来啦，我也出来陪你～', mood: 'talk' }); followHidden = false; } }
+  if (up) { misses = 0; if (!win.isVisible() && !manualHidden) { showPet(); if (followHidden) toPet('pet:say', { text: _t('Cindy 来啦，我也出来陪你～'), mood: 'talk' }); followHidden = false; } }
   else if (++misses >= 4 && win.isVisible()) { followHidden = true; win.hide(); updateTray(); }
   else if (first && !up) { followHidden = true; }
 }
@@ -622,15 +640,15 @@ function uiStart() {
 function uiBridgeMenuItem() {
   const win = process.platform === 'win32';
   return {
-    label: win ? '读取并点击 Cindy 界面（项目里的提问 / 命令确认卡）' : '读取并点击 Cindy 界面（实验功能，未经真机验证，默认关闭）',
+    label: win ? _t('读取并点击 Cindy 界面（项目里的提问 / 命令确认卡）') : _t('读取并点击 Cindy 界面（实验功能，未经真机验证，默认关闭）'),
     type: 'checkbox', checked: uiEnabled(),
     click: async (i) => {
       if (!win && i.checked) {
         const how = process.platform === 'darwin'
-          ? '需要在 系统设置 → 隐私与安全性 → 辅助功能 里允许“Cindy 桌宠”，Cindy 也需要允许被辅助功能读取。'
-          : '需要安装 python3-gi 和 gir1.2-atspi-2.0，并开启系统无障碍服务（GNOME：gsettings set org.gnome.desktop.interface toolkit-accessibility true），然后重启 Cindy。Wayland 下可能读不到。';
-        const r = await dialog.showMessageBox({ type: 'warning', buttons: ['开启', '取消'], defaultId: 1, cancelId: 1, title: '实验功能', message: '读取并点击 Cindy 界面（实验功能）',
-          detail: '这个功能让桌宠读取 Cindy 窗口里的提问卡和命令确认卡，并在你点桌宠时替你点击对应按钮。\n\n它没有经过真机验证。' + how + '\n\n出问题随时在这里取消勾选即可关闭。' });
+          ? _t('需要在 系统设置 → 隐私与安全性 → 辅助功能 里允许“Cindy 桌宠”，Cindy 也需要允许被辅助功能读取。')
+          : _t('需要安装 python3-gi 和 gir1.2-atspi-2.0，并开启系统无障碍服务（GNOME：gsettings set org.gnome.desktop.interface toolkit-accessibility true），然后重启 Cindy。Wayland 下可能读不到。');
+        const r = await dialog.showMessageBox({ type: 'warning', buttons: [_t('开启'), _t('取消')], defaultId: 1, cancelId: 1, title: _t('实验功能'), message: _t('读取并点击 Cindy 界面（实验功能）'),
+          detail: _t('这个功能让桌宠读取 Cindy 窗口里的提问卡和命令确认卡，并在你点桌宠时替你点击对应按钮。\n\n它没有经过真机验证。') + how + _t('\n\n出问题随时在这里取消勾选即可关闭。') });
         if (r.response !== 0) return;
         if (process.platform === 'darwin') { try { systemPreferences.isTrustedAccessibilityClient(true); } catch {} }
       }
@@ -719,17 +737,17 @@ async function uiTick(force) {
 }
 setInterval(() => uiTick(false), 900);
 async function uiAnswer(p) {
-  const x = uiMap.get(p.ref); if (!x) return { ok: false, error: '这条请求已经不在了。' };
+  const x = uiMap.get(p.ref); if (!x) return { ok: false, error: _t('这条请求已经不在了。') };
   if (p.open) { await uiCall({ cmd: 'focus' }); return { ok: true }; }
   const a = p.answer || {}; let steps = [];
   if (x.kind === 'permission') steps = [{ target: a.decision === 'allow' ? 'allow' : 'deny' }];
   else if (x.kind === 'question') steps = ((a.answers && a.answers[0] && a.answers[0].choices) || []).map((l) => ({ target: 'option', label: l }));
-  if (!steps.length) return { ok: false, error: '没有选择。' };
+  if (!steps.length) return { ok: false, error: _t('没有选择。') };
   for (const s of steps) {
     const r = await uiCall({ cmd: 'click', sig: x.sig, ...s });
     if (!r.ok) {
-      if (r.error === 'changed') { await uiCall({ cmd: 'focus' }); return { ok: false, error: '这条请求现在不在 Cindy 的当前画面。已帮你打开 Cindy，请切回那个项目 / 对话，再点一次。' }; }
-      return { ok: false, error: '没点到 Cindy 里的按钮，请回 Cindy 处理。' };
+      if (r.error === 'changed') { await uiCall({ cmd: 'focus' }); return { ok: false, error: _t('这条请求现在不在 Cindy 的当前画面。已帮你打开 Cindy，请切回那个项目 / 对话，再点一次。') }; }
+      return { ok: false, error: _t('没点到 Cindy 里的按钮，请回 Cindy 处理。') };
     }
   }
   askUi = askUi.filter((i) => i.ref !== p.ref); pushAsk(); setTimeout(() => uiTick(true), 700);
@@ -741,7 +759,7 @@ ipcMain.handle('ask:answer', async (_e, p) => {            // 桌宠上的回答
     const r = await fetch((cfg.relayUrl || 'http://127.0.0.1:47832').replace(/\/+$/, '') + '/answer', {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Desk-Pet': '1' }, body: JSON.stringify(p || {}), signal: AbortSignal.timeout(4000) });
     return { ok: r.ok };
-  } catch (e) { return { ok: false, error: '没连上 Cindy 插件（请保持 Cindy 的“桌宠”页面打开）' }; }
+  } catch (e) { return { ok: false, error: _t('没连上 Cindy 插件（请保持 Cindy 的“桌宠”页面打开）') }; }
 });
 ipcMain.handle('ask:get', () => askItems);
 function startServer() {
@@ -777,10 +795,10 @@ function startServer() {
       if (cfg.notifyToken && (j.token !== cfg.notifyToken && req.headers['x-token'] !== cfg.notifyToken)) return reply(401, { ok: false, error: 'bad token' });
       let text = j.text, mood = j.mood || 'talk';
       if (req.url === '/event') {
-        const t = j.title ? `「${String(j.title).slice(0, 40)}」` : '任务';
-        const src = j.source ? String(j.source).slice(0, 20) + '：' : '';
-        if (j.type === 'task_failed') { text = `${src}${t}好像失败了……别急，我陪你看看。`; mood = 'comfort'; }
-        else { text = `${src}${t}做完啦！辛苦了～`; mood = 'cheer'; }
+        const t = j.title ? _t('「{0}」', String(j.title).slice(0, 40)) : _t('任务');
+        const src = j.source ? String(j.source).slice(0, 20) + _t('：') : '';
+        if (j.type === 'task_failed') { text = _t('{0}{1}好像失败了……别急，我陪你看看。', src, t); mood = 'comfort'; }
+        else { text = _t('{0}{1}做完啦！辛苦了～', src, t); mood = 'cheer'; }
       } else if (req.url === '/action') {
         if (!ACTIONS.some(a => a.id === j.name)) return reply(400, { ok: false, error: 'unknown action' });
         toPet('menu:action', 'action_quiet', j.name); return reply(200, { ok: true });
@@ -856,7 +874,7 @@ else {
   });
   app.whenReady().then(() => {
     if (process.platform === 'darwin' && app.dock) app.dock.hide();          // macOS：不在 Dock 里显示图标，只留菜单栏图标
-    loadConfig();
+    loadConfig(); applyLang();
     session.defaultSession.setDisplayMediaRequestHandler((_req, callback) => {      // 只给“系统声音”，页面拿到后立刻丢掉画面轨道
       desktopCapturer.getSources({ types: ['screen'] }).then((src) => callback({ video: src[0], audio: 'loopback' })).catch(() => callback({}));
     });

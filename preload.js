@@ -1,6 +1,10 @@
 const { contextBridge, ipcRenderer } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const i18n = require('./i18n');
+i18n.setLang(ipcRenderer.sendSync('i18n:lang'));     // 同步拿到当前界面语言，页面脚本一开始就能用 window.i18n.t
+contextBridge.exposeInMainWorld('i18n', { lang: i18n.getLang(), t: i18n.t, T: i18n.T });
+window.addEventListener('DOMContentLoaded', () => i18n.applyDom(document));
 contextBridge.exposeInMainWorld('pet', {
   asset: (name) => fs.readFileSync(path.join(__dirname, 'assets', name)),
   getConfig: () => ipcRenderer.invoke('config:get'),

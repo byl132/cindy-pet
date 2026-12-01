@@ -1,6 +1,7 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
+const _t = window.i18n.t, _T = window.i18n.T;      // 界面语言（见 i18n.js），中文时原样返回
 let cfg = null, selMood = 0;
 const EMOJI = { 5: '😄', 4: '🙂', 3: '😐', 2: '😟', 1: '😭' };
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -16,7 +17,7 @@ $$('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 window.pet.on('panel:tab', showTab);
 
 // ---------- 状态 ----------
-const moodWord = (v) => v >= 85 ? '兴高采烈' : v >= 65 ? '心情不错' : v >= 45 ? '平平静静' : v >= 28 ? '有点低落' : '想被陪伴';
+const moodWord = (v) => _t(v >= 85 ? '兴高采烈' : v >= 65 ? '心情不错' : v >= 45 ? '平平静静' : v >= 28 ? '有点低落' : '想被陪伴');
 function level(aff) { const lv = Math.floor(Math.sqrt(aff / 5)) + 1; const cur = (lv - 1) ** 2 * 5, next = lv ** 2 * 5; return { lv, pct: Math.min(100, (aff - cur) / (next - cur) * 100), next }; }
 function streak(log) {
   const days = new Set(log.map(l => l.date)); let n = 0; const d = new Date();
@@ -30,14 +31,14 @@ function renderStatus() {
   $('#energyV').textContent = Math.round(st.energy); $('#energyBar').style.width = st.energy + '%';
   $('#affV').textContent = a + ' / ' + L.next; $('#affBar').style.width = L.pct + '%'; $('#lv').textContent = 'Lv.' + L.lv;
   const days = Math.max(1, Math.round((Date.now() - new Date(st.firstDay).getTime()) / 86400000) + 1);
-  $('#days').textContent = `已经陪伴你 ${days} 天`; $('#moodText').textContent = `现在：${moodWord(st.mood)}${st.energy < 25 ? '，有点困' : ''}`;
+  $('#days').textContent = _t('已经陪伴你 {0} 天', days); $('#moodText').textContent = _t('现在：{0}', moodWord(st.mood) + (st.energy < 25 ? _t('，有点困') : ''));
   $('#sRua').textContent = st.ruaTotal || 0; $('#sChat').textContent = st.chatTotal || 0; $('#sFocus').textContent = st.focusDone || 0;
   $('#sStreak').textContent = streak(st.moodLog || []);
 }
 $$('[data-do]').forEach(b => b.onclick = () => {
   const k = b.dataset.do;
   if (k === 'drink' || k === 'cheer') window.pet.emit('action', k);
-  else if (k === 'praise') window.pet.emit('say', { text: pick(['你今天已经很棒了。', '偷偷告诉你，我为你骄傲。', '能把事情一件件做完的你，很厉害。']), mood: 'happy' });
+  else if (k === 'praise') window.pet.emit('say', { text: pick(_T(['你今天已经很棒了。', '偷偷告诉你，我为你骄傲。', '能把事情一件件做完的你，很厉害。'])), mood: 'happy' });
   else if (k === 'peek') window.pet.emit('dock', pick(['left', 'right', 'bottom', 'top']));
   window.pet.addAffection(k === 'praise' ? 1 : 0);
 });
@@ -45,16 +46,16 @@ $$('[data-do]').forEach(b => b.onclick = () => {
 // ---------- 心情打卡 ----------
 $$('#emojis button').forEach(b => b.onclick = () => { selMood = +b.dataset.v; $$('#emojis button').forEach(x => x.classList.toggle('on', x === b)); });
 $('#saveMood').onclick = async () => {
-  if (!selMood) { $('#moodMsg').textContent = '先选一个表情～'; return; }
+  if (!selMood) { $('#moodMsg').textContent = _t('先选一个表情～'); return; }
   const log = [...(cfg.state.moodLog || [])]; const t = new Date();
   log.push({ date: dayKey(t), time: t.toTimeString().slice(0, 5), v: selMood, note: $('#note').value.trim() });
   cfg.state = await window.pet.patchState({ moodLog: log });
-  const reply = { 5: ['太好了！看到你开心我也开心。', '今天是好日子，对吧？'], 4: ['不错呀，继续保持。'], 3: ['平平淡淡也挺好的。我陪着你。'],
-    2: ['辛苦了。过来，我陪你一会儿。', '低落的时候，不用硬撑。'], 1: ['抱一下。想说就说，不想说我就安静陪着你。', '我在这里，哪儿也不去。'] }[selMood];
+  const reply = _T({ 5: ['太好了！看到你开心我也开心。', '今天是好日子，对吧？'], 4: ['不错呀，继续保持。'], 3: ['平平淡淡也挺好的。我陪着你。'],
+    2: ['辛苦了。过来，我陪你一会儿。', '低落的时候，不用硬撑。'], 1: ['抱一下。想说就说，不想说我就安静陪着你。', '我在这里，哪儿也不去。'] })[selMood];
   window.pet.emit('say', { text: pick(reply), mood: selMood >= 4 ? 'happy' : selMood === 3 ? 'talk' : 'comfort' });
   if (selMood <= 2) window.pet.emit('action', 'hug');
   window.pet.addAffection(1);
-  $('#moodMsg').textContent = '已记录 ✓'; $('#note').value = ''; selMood = 0; $$('#emojis button').forEach(x => x.classList.remove('on'));
+  $('#moodMsg').textContent = _t('已记录 ✓'); $('#note').value = ''; selMood = 0; $$('#emojis button').forEach(x => x.classList.remove('on'));
   drawMood(); renderStatus(); setTimeout(() => $('#moodMsg').textContent = '', 2000);
 };
 function drawMood() {
@@ -79,7 +80,7 @@ function drawMood() {
 let focusMin = 25, breakMin = 5, phase = 'idle', endAt = 0, leftMs = 25 * 60000, timer = 0;
 const fmt = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 function setPhase(p) {
-  phase = p; $('#phase').textContent = { idle: '准备开始', focus: '专注中…', break: '休息一下', paused: '已暂停' }[p];
+  phase = p; $('#phase').textContent = _t({ idle: '准备开始', focus: '专注中…', break: '休息一下', paused: '已暂停' }[p]);
 }
 $$('#presets button').forEach(b => b.onclick = () => {
   if (phase === 'focus' || phase === 'break') return;
@@ -92,16 +93,16 @@ function tick() {
   clearInterval(timer);
   if (phase === 'focus') {
     cfg.state = { ...cfg.state, focusDone: (cfg.state.focusDone || 0) + 1 }; window.pet.patchState({ focusDone: cfg.state.focusDone });
-    window.pet.emit('say', { text: `专注 ${focusMin} 分钟完成！休息 ${breakMin} 分钟吧，喝口水。`, mood: 'happy' }); window.pet.emit('action', 'cheer'); window.pet.addAffection(1);
+    window.pet.emit('say', { text: _t('专注 {0} 分钟完成！休息 {1} 分钟吧，喝口水。', focusMin, breakMin), mood: 'happy' }); window.pet.emit('action', 'cheer'); window.pet.addAffection(1);
     setPhase('break'); leftMs = breakMin * 60000; endAt = Date.now() + leftMs; timer = setInterval(tick, 500);
   } else {
-    window.pet.emit('say', { text: '休息结束，要不要再来一轮？', mood: 'talk' });
+    window.pet.emit('say', { text: _t('休息结束，要不要再来一轮？'), mood: 'talk' });
     setPhase('idle'); leftMs = focusMin * 60000; $('#clock').textContent = fmt(leftMs);
   }
 }
 $('#fStart').onclick = () => {
   if (phase === 'focus' || phase === 'break') return;
-  if (phase === 'idle') window.pet.emit('say', { text: `开始专注 ${focusMin} 分钟，我在旁边陪你。`, mood: 'talk' });
+  if (phase === 'idle') window.pet.emit('say', { text: _t('开始专注 {0} 分钟，我在旁边陪你。', focusMin), mood: 'talk' });
   setPhase('focus'); endAt = Date.now() + leftMs; clearInterval(timer); timer = setInterval(tick, 500);
 };
 $('#fPause').onclick = () => { if (phase !== 'focus') return; clearInterval(timer); leftMs = endAt - Date.now(); setPhase('paused'); };
@@ -118,30 +119,31 @@ $('#rAdd').onclick = async () => {
 };
 async function renderReminders() {
   const list = await window.pet.reminders.list(); const box = $('#rList'); box.innerHTML = '';
-  if (!list.length) { box.innerHTML = '<div class="sub">还没有提醒</div>'; return; }
+  if (!list.length) { box.innerHTML = '<div class="sub">' + _t('还没有提醒') + '</div>'; return; }
   list.sort((a, b) => a.at - b.at).forEach(r => {
     const d = document.createElement('div'); const t = new Date(r.at);
-    const span = document.createElement('span'); span.textContent = `${t.toLocaleString('zh-CN', { hour12: false }).slice(5, 16)}${r.repeat === 'daily' ? '（每天）' : ''}　${r.text}`;
-    const del = document.createElement('button'); del.textContent = '删除'; del.onclick = async () => { await window.pet.reminders.remove(r.id); renderReminders(); };
+    const span = document.createElement('span'); const when = window.i18n.lang === 'es' ? t.toLocaleString('es-AR', { hour12: false, day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : t.toLocaleString('zh-CN', { hour12: false }).slice(5, 16);
+    span.textContent = `${when}${r.repeat === 'daily' ? _t('（每天）') : ''}　${r.text}`;
+    const del = document.createElement('button'); del.textContent = _t('删除'); del.onclick = async () => { await window.pet.reminders.remove(r.id); renderReminders(); };
     d.append(span, del); box.appendChild(d);
   });
 }
 window.pet.on('reminders:changed', renderReminders);
 
 // ---------- 工作台 ----------
-const STATE_TEXT = { idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' };
+const STATE_TEXT = _T({ idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' });
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n || 0)));
 function renderWork(a) {
   a = a || { state: 'idle' };
-  $('#wState').textContent = (STATE_TEXT[a.state] || a.state) + (a.source && a.source !== 'cindy' ? '（' + a.source + '）' : '');
-  $('#wDetail').textContent = [a.model, a.project, a.since ? '自 ' + new Date(a.since).toLocaleTimeString('zh-CN', { hour12: false }) : ''].filter(Boolean).join(' · ');
+  $('#wState').textContent = (STATE_TEXT[a.state] || a.state) + (a.source && a.source !== 'cindy' ? _t('（{0}）', a.source) : '');
+  $('#wDetail').textContent = [a.model, a.project, a.since ? _t('自 {0}', new Date(a.since).toLocaleTimeString(window.i18n.lang === 'es' ? 'es-AR' : 'zh-CN', { hour12: false })) : ''].filter(Boolean).join(' · ');
   const u = a.usage;
   $('#wToday').textContent = u ? fmtN(u.today.total) : '—'; $('#wMonth').textContent = u ? fmtN(u.month.total) : '—';
-  const bar = (v, b, r) => { $(v).textContent = r ? `${r.pct}%（${fmtN(r.left)} / ${fmtN(r.limit)}）` : '未设置'; $(b).style.width = (r ? r.pct : 0) + '%'; };
+  const bar = (v, b, r) => { $(v).textContent = r ? _t('{0}%（{1} / {2}）', r.pct, fmtN(r.left), fmtN(r.limit)) : _t('未设置'); $(b).style.width = (r ? r.pct : 0) + '%'; };
   bar('#wDV', '#wDB', u && u.remaining.daily); bar('#wMV', '#wMB', u && u.remaining.monthly);
-  $('#wNote').textContent = u ? '剩余按你设的预算估算（Cindy 不向插件开放真实剩余额度）。' : '尚未收到 Cindy 插件的用量数据：需要 Cindy 里装有“桌宠联动”插件。';
+  $('#wNote').textContent = u ? _t('剩余按你设的预算估算（Cindy 不向插件开放真实剩余额度）。') : _t('尚未收到 Cindy 插件的用量数据：需要 Cindy 里装有“桌宠联动”插件。');
   const p = a.project, box = $('#wProject');
-  if (p && p.scan) { const s = p.scan; box.textContent = `${p.name}：${s.files} 个文件，` + s.languages.slice(0, 3).map((l) => l.name + ' ' + l.pct + '%').join('、') + `；TODO ${s.todo}、FIXME ${s.fixme}` + (s.git && s.git.branch ? `；分支 ${s.git.branch}` : ''); }
+  if (p && p.scan) { const s = p.scan; box.textContent = _t('{0}：{1} 个文件，', p.name, s.files) + s.languages.slice(0, 3).map((l) => l.name + ' ' + l.pct + '%').join(_t('、')) + _t('；TODO {0}、FIXME {1}', s.todo, s.fixme) + (s.git && s.git.branch ? _t('；分支 {0}', s.git.branch) : ''); }
 }
 window.pet.on('agent:update', renderWork);
 

@@ -1,5 +1,6 @@
 'use strict';
 const $ = (s) => document.querySelector(s);
+const _t = window.i18n.t, _T = window.i18n.T;      // 界面语言（见 i18n.js），中文时原样返回
 const sprite = $('#sprite'), bubble = $('#bubble'), chat = $('#chat'), logEl = $('#log'), fx = $('#fx');
 const WIN_W = 440, WIN_H = 800, BASE_H = 360;
 
@@ -16,13 +17,13 @@ const MEDIA_FILES = ['listen_music', 'watch_video'];      // 听音乐 / 看视�
 const WALK_FILES = ['walk1', 'walk2', 'walk3', 'walk4'];
 const PEEK_FILES = ['peek_b_idle', 'peek_b_sleep', 'peek_b_happy', 'peek_s_idle', 'peek_s_sleep', 'peek_s_happy', 'peek_t_idle', 'peek_t_sleep', 'peek_t_happy'];
 const PEEK_K = 0.92;     // 趴边图相对站立图的大小系数
-const OUTFIT_NAMES = { default: '默认针织衫', hoodie: '猫耳帽卫衣', gothic: '哥特洛丽塔', pajama: '星星睡衣' };
+const OUTFIT_NAMES = _T({ default: '默认针织衫', hoodie: '猫耳帽卫衣', gothic: '哥特洛丽塔', pajama: '星星睡衣' });
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const now = () => performance.now();
 
 // ---------- 台词 ----------
-const LINES = {
+const LINES = _T({
   poke: ['……干嘛。', '戳我做什么？', '嗯？有事吗。', '别戳啦，会痒。', '黑猫说：喵。', '我在呢。'],
   rua: ['唔……再摸一下也不是不行。', '头发要乱啦……不过，舒服。', '咕……才没有很开心。', '嘿嘿……(小声)', '好舒服……继续也可以。', '被你摸摸，感觉今天没那么累了。'],
   drag: ['呀！放我下来……', '要被抓走了吗？', '轻一点啦！', '高处好可怕……'],
@@ -35,7 +36,7 @@ const LINES = {
   praise: ['你已经做得很好了，真的。', '我一直都看着呢，你很棒。', '偷偷告诉你，我为你骄傲。'],
   sleepy: ['这么晚了……早点睡吧，我也困了。', '熬夜不好哦，明天的你会感谢现在睡觉的你。'],
   fallback: ['嗯，我听着呢。', '这样啊……然后呢？', '我在这里陪你。', '嗯嗯，继续说吧。']
-};
+});
 const CARE = {
   water: ['该喝口水啦。', '你已经坐很久了，喝点水吧。'],
   stretch: ['站起来动一动吧，肩膀会谢谢你。', '看看远处，让眼睛休息一下～'],
@@ -44,12 +45,12 @@ const CARE = {
 };
 function timeGreeting() {
   const h = new Date().getHours();
-  if (h < 5) return '这么晚还没睡……我陪你一会儿，但别太晚。';
-  if (h < 11) return '早上好。今天也一起加油吧。';
-  if (h < 14) return '中午啦，记得吃饭。';
-  if (h < 18) return '下午好，要不要喝点水？';
-  if (h < 23) return '晚上好，今天辛苦了。';
-  return '夜深了，快去休息吧。';
+  if (h < 5) return _t('这么晚还没睡……我陪你一会儿，但别太晚。');
+  if (h < 11) return _t('早上好。今天也一起加油吧。');
+  if (h < 14) return _t('中午啦，记得吃饭。');
+  if (h < 18) return _t('下午好，要不要喝点水？');
+  if (h < 23) return _t('晚上好，今天辛苦了。');
+  return _t('夜深了，快去休息吧。');
 }
 
 // ---------- 素材 ----------
@@ -79,7 +80,7 @@ async function loadOutfit(o) {
 async function setOutfit(o, announce) {
   if (!OUTFIT_NAMES[o]) o = 'default';
   imgs = await loadOutfit(o); outfit = o; render();
-  if (announce) { setPose(imgs.cheer ? 'cheer' : 'talk', 2500); hearts(2); say('换好啦：' + OUTFIT_NAMES[o] + '。怎么样？', 5000); }
+  if (announce) { setPose(imgs.cheer ? 'cheer' : 'talk', 2500); hearts(2); say(_t('换好啦：{0}。怎么样？', OUTFIT_NAMES[o]), 5000); }
 }
 
 // ---------- 状态 ----------
@@ -192,7 +193,7 @@ window.addEventListener('mouseup', () => { chatDrag = null; });
 $('#chat-head').addEventListener('dblclick', (e) => { if (e.target.closest('button')) return; chatManual = false; placeChat(); });
 function openChat() {
   chatOpen = true; walking = null; chat.classList.remove('hidden'); bubble.classList.add('hidden'); placeChat();
-  $('#chat-role').textContent = '与「' + activeRole().name + '」聊天';
+  $('#chat-role').textContent = _t('与「{0}」聊天', _t(activeRole().name));
   window.pet.focus(); setTimeout(() => $('#chat-input').focus(), 50);
   if (!logEl.children.length) addMsg('bot', pick(LINES.chatOpen));
   setPose('talk', 2500);
@@ -227,7 +228,7 @@ $('#chat-form').addEventListener('submit', async (e) => {
   let out;
   if (r.ok) out = parseReply(r.text);
   else if (r.error === 'no-key') { out = localReply(text); addMsg('sys', pick(LINES.noKey)); }
-  else { addMsg('sys', '（接口出错：' + r.error + '）'); out = localReply(text); }
+  else { addMsg('sys', _t('（接口出错：{0}）', r.error)); out = localReply(text); }
   history.push({ role: 'assistant', content: out.text });
   addMsg('bot', out.text); reactMood(out.mood);
   if (out.mood === 'happy' || out.mood === 'shy') window.pet.addAffection(1);
@@ -326,7 +327,7 @@ window.addEventListener('dblclick', (e) => { if (hitSprite(e.clientX, e.clientY)
 window.addEventListener('contextmenu', (e) => { e.preventDefault(); });
 
 // ---------- 动作 ----------
-const ACTION_INFO = {
+const ACTION_INFO = _T({
   sit:     { ms: 9000, lines: ['坐一会儿。', '腿有点累了……'] },
   stretch: { ms: 3500, lines: ['嗯——(伸懒腰)', '哈啊……好困。'] },
   hug:     { ms: 6500, lines: ['黑猫不许跑，让我抱一下。', '喵：……(被迫营业)'] },
@@ -335,11 +336,11 @@ const ACTION_INFO = {
   drink:   { ms: 6500, lines: ['小口小口……好暖。', '你也要喝点水哦。'] },
   listen_music: { ms: 20000, lines: ['耳机戴好，节奏跟上。', '这首……还不错。'] },
   watch_video:  { ms: 20000, lines: ['爆米花准备好了。', '嘘……正精彩呢。'] }
-};
+});
 const ACTION_ALIAS = { music: 'listen_music', video: 'watch_video' };
 function doAction(name, quiet) {
   name = ACTION_ALIAS[name] || name;
-  const info = ACTION_INFO[name]; if (!info || !imgs[name]) { if (!imgs[name]) say('这套衣服还没有这个动作，换回默认针织衫试试～'); return; }
+  const info = ACTION_INFO[name]; if (!info || !imgs[name]) { if (!imgs[name]) say(_t('这套衣服还没有这个动作，换回默认针织衫试试～')); return; }
   walking = null; wake(true);
   if (dock || glide) { if (!glide) undock(true, () => doAction(name, quiet)); return; }   // 趴着时先走回桌面再做动作，不再瞬移
   setPose(name, info.ms);
@@ -397,7 +398,7 @@ function dockTo(side, auto) {
   glideTo(tx, ty, () => {
     dock = side; dockAuto = !!auto; dockUntil = auto ? now() + rand(50000, 130000) : 0;
     winX = endX; winY = endY; window.pet.setPos(winX, winY); window.pet.setDock(auto ? null : side);
-    setPose('idle'); say(pick(['我趴一会儿～', '这里视野不错。', '偷偷看着你。']), 3000);
+    setPose('idle'); say(pick(_T(['我趴一会儿～', '这里视野不错。', '偷偷看着你。'])), 3000);
   });
 }
 function undock(silent, then) {
@@ -408,7 +409,7 @@ function undock(silent, then) {
   window.pet.setPos(winX, winY);
   const tx = freeX != null ? freeX : Math.max(work.x, Math.min(work.x + work.width - WIN_W, winX)), ty = freeY != null ? freeY : groundY();
   setPose('idle');
-  glideTo(tx, ty, () => { setPose('idle'); nextDecision = now() + 4000; if (!silent) say('我出来啦。', 2500); if (then) then(); });
+  glideTo(tx, ty, () => { setPose('idle'); nextDecision = now() + 4000; if (!silent) say(_t('我出来啦。'), 2500); if (then) then(); });
 }
 
 // ---------- 心情 / 精力 ----------
@@ -426,10 +427,10 @@ function tickState(dtMin) {
   stDirty = true;
   const t = now();
   if (st.mood < 28 && t - lastLonely > 25 * 60000 && !chatOpen && !sleeping) {
-    lastLonely = t; setPose('comfort', 6000); say(pick(['有点寂寞……能陪我说说话吗？', '好久没人摸摸我了。', '你在忙吗？我不吵你，就待在这儿。']), 8000);
+    lastLonely = t; setPose('comfort', 6000); say(pick(_T(['有点寂寞……能陪我说说话吗？', '好久没人摸摸我了。', '你在忙吗？我不吵你，就待在这儿。'])), 8000);
   }
   if (st.energy < 15 && t - lastTired > 20 * 60000 && !sleeping && !chatOpen) {
-    lastTired = t; say(pick(['我有点困了……', '精力快见底了，想睡一会儿。']), 6000); if (!dock) sleepNow();
+    lastTired = t; say(pick(_T(['我有点困了……', '精力快见底了，想睡一会儿。'])), 6000); if (!dock) sleepNow();
   }
   if (sleeping && st.energy > 85 && now() - lastInteract > 60000) wake(false);
 }
@@ -456,7 +457,7 @@ const restPose = () => agentPose || mediaPose || (sleeping ? 'sleep' : 'idle');
 
 // ---------- 感应音乐 / 视频（主进程检测系统里正在播放的内容，只告诉我们“音乐”还是“视频”）----------
 const MEDIA_POSE = { music: 'listen_music', video: 'watch_video' };
-const MEDIA_LINES = { music: ['在放歌呀……我也悄悄听一会儿。', '耳机戴好，节奏跟上。'], video: ['看视频吗？我也搬个小板凳。', '爆米花准备好了，一起看～'] };
+const MEDIA_LINES = _T({ music: ['在放歌呀……我也悄悄听一会儿。', '耳机戴好，节奏跟上。'], video: ['看视频吗？我也搬个小板凳。', '爆米花准备好了，一起看～'] });
 let mediaKind = null, mediaPose = null, lastMediaSay = 0;
 const mediaBusy = () => !!(agentPose || dock || glide || dragging || down || chatOpen || sleeping);
 function syncMediaPose() {                                       // 让当前姿势和感应结果一致；忙的时候不打断，空下来由主循环补上
@@ -558,14 +559,14 @@ function sleepNow() { sleeping = true; walking = null; setPose('sleep'); }
 function wake(silent) { if (!sleeping) return; sleeping = false; setPose(restPose()); if (!silent) say(pick(LINES.wake)); }
 
 // ---------- 跟着任务活动工作（来自 Cindy 插件或其他 AI 的 /agent 推送）----------
-const STATE_TEXT = { idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' };
+const STATE_TEXT = _T({ idle: '空闲', working: '工作中', thinking: '思考中', 'waiting-approval': '等你确认', 'waiting-input': '等你回答', done: '刚做完', error: '出错了' });
 let AG = { state: 'idle' }, lastAgSay = 0, workAlt = 0, lastBudgetWarn = '', agStale = 0;
 const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n || 0)));
 function onAgent(a) {
   if (!a || !cfg) return;
   const prev = AG.state; AG = a; clearInterval(workAlt); clearTimeout(agStale);
   const say2 = (text, ms) => { if (now() - lastAgSay > 8000) { lastAgSay = now(); say(text, ms || 5000); } };
-  const src = a.source && a.source !== 'cindy' ? a.source + '：' : '';
+  const src = a.source && a.source !== 'cindy' ? a.source + _t('：') : '';
   if (['working', 'thinking', 'waiting-approval', 'waiting-input', 'error'].includes(a.state)) {
     agStale = setTimeout(() => onAgent({ state: 'idle', source: a.source }), 10 * 60 * 1000);     // 10 分钟没有新消息就当它结束了
     wake(true); walking = null; lastInteract = now();
@@ -574,21 +575,21 @@ function onAgent(a) {
     if (agentPose && !dock) setPose(agentPose);
     if (a.state === 'working') workAlt = setInterval(() => { if (dock || !agentPose) return; if (agentPose === 'work_type' && imgs.work_read) { agentPose = 'work_read'; setPose(agentPose); } else if (agentPose === 'work_read') { agentPose = 'work_type'; setPose(agentPose); } }, 22000);
     if (prev !== a.state) {
-      if (a.state === 'working' && (prev === 'idle' || prev === 'done')) say2(src + pick(['开工啦，我陪着你～', '它开始干活了，我也认真起来。']));
-      else if (a.state === 'thinking') say2(src + '在想事情……', 2500);
-      else if (a.state === 'waiting-approval') say2(src + '需要你确认一下哦～', 8000);
-      else if (a.state === 'waiting-input') say2(src + '它在等你回答呢。', 8000);
-      else if (a.state === 'error') say2(src + '出错了……别急，先看看日志。', 7000);
+      if (a.state === 'working' && (prev === 'idle' || prev === 'done')) say2(src + pick(_T(['开工啦，我陪着你～', '它开始干活了，我也认真起来。'])));
+      else if (a.state === 'thinking') say2(src + _t('在想事情……'), 2500);
+      else if (a.state === 'waiting-approval') say2(src + _t('需要你确认一下哦～'), 8000);
+      else if (a.state === 'waiting-input') say2(src + _t('它在等你回答呢。'), 8000);
+      else if (a.state === 'error') say2(src + _t('出错了……别急，先看看日志。'), 7000);
     }
   } else {
     agentPose = null;
-    if (a.state === 'done' && prev !== 'done') { bump(2, 0); if (!dock) doAction('cheer', true); say2(src + '这一轮做完啦！' + (a.usage ? '今天累计 ' + fmtN(a.usage.today.total) + ' tokens。' : ''), 6000); }
+    if (a.state === 'done' && prev !== 'done') { bump(2, 0); if (!dock) doAction('cheer', true); say2(src + _t('这一轮做完啦！') + (a.usage ? _t('今天累计 {0} tokens。', fmtN(a.usage.today.total)) : ''), 6000); }
     else if (prev !== a.state && !dock) setPose(restPose());
   }
   const r = a.usage && a.usage.remaining && a.usage.remaining.daily;
   if (r && r.pct <= 10) {
     const k = new Date().toDateString() + ':' + (r.pct <= 0 ? 0 : 10);
-    if (k !== lastBudgetWarn) { lastBudgetWarn = k; if (!dock) setPose(imgs.work_sleep ? 'work_sleep' : 'comfort', 6000); say(r.pct <= 0 ? '今天的预算用完啦……累趴了。' : '今天的预算只剩一点点了，省着点用～', 8000); }
+    if (k !== lastBudgetWarn) { lastBudgetWarn = k; if (!dock) setPose(imgs.work_sleep ? 'work_sleep' : 'comfort', 6000); say(r.pct <= 0 ? _t('今天的预算用完啦……累趴了。') : _t('今天的预算只剩一点点了，省着点用～'), 8000); }
   }
 }
 onEvt('agent:update', onAgent);
@@ -654,10 +655,10 @@ function startWalk() {
 }
 function careNow() {
   const h = new Date().getHours();
-  if (dock) { say(pick(['我在边上看着你呢。', '要不要喝点水？']), 6000); return; }
+  if (dock) { say(pick(_T(['我在边上看着你呢。', '要不要喝点水？'])), 6000); return; }
   const line = (h >= 23 || h < 5) ? pick(CARE.night) : pick([...CARE.water, ...CARE.stretch, ...(h >= 11 && h < 14 ? CARE.meal : [])]);
   if (imgs.drink && /水/.test(line)) doAction('drink', true); else setPose('talk', 5000);
-  say(line, 8000);
+  say(_t(line), 8000);
 }
 
 // ---------- 伙伴的提问 / 确认：在桌宠上弹出，带内容和选项，可直接点选 ----------
@@ -685,7 +686,7 @@ function askSend(it, payload) {
   askEl.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   window.pet.askAnswer({ ref: it.ref, companionId: it.companionId, ...payload }).then((r) => {
     if (r && r.ok) { askItems = askItems.filter((x) => x !== it); askSig = ''; drawAsk(); setPose('happy', 1500); }
-    else { say((r && r.error) || '没发出去，去 Cindy 里回答吧。', 5000); drawAsk(true); }
+    else { say((r && r.error) || _t('没发出去，去 Cindy 里回答吧。'), 5000); drawAsk(true); }
   });
 }
 function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -699,12 +700,12 @@ function drawAsk(force) {
   askEl.classList.remove('hidden'); bubble.classList.add('hidden');
   walking = null; if (sleeping) wake(true); lastInteract = now();
   const k = it.companionId + '|' + it.ref; if (!askSel[k]) askSel = { [k]: it.questions ? it.questions.map(() => []) : [] };
-  askEl.appendChild(mk('div', 'a-who', '「' + it.who + '」' + (it.kind === 'question' ? '想问你：' : it.kind === 'plan' ? '请你审阅计划：' : it.kind === 'permission' ? '请你确认：' : '需要你处理：')));
-  const toCindy = () => { const b = mk('button', '', '去 Cindy 里处理'); b.onclick = () => askSend(it, { open: true }); return b; };
+  askEl.appendChild(mk('div', 'a-who', _t('「{0}」', it.who) + _t(it.kind === 'question' ? '想问你：' : it.kind === 'plan' ? '请你审阅计划：' : it.kind === 'permission' ? '请你确认：' : '需要你处理：')));
+  const toCindy = () => { const b = mk('button', '', _t('去 Cindy 里处理')); b.onclick = () => askSend(it, { open: true }); return b; };
   if (it.kind === 'question' && it.questions && it.questions.length) {
     const sel = askSel[k]; const quick = it.questions.length === 1 && !it.questions[0].multiSelect;
     it.questions.forEach((q, qi) => {
-      askEl.appendChild(mk('div', 'a-q', (q.header ? '【' + q.header + '】' : '') + q.question));
+      askEl.appendChild(mk('div', 'a-q', (q.header ? _t('【{0}】', q.header) : '') + q.question));
       const box = mk('div', 'a-opts');
       q.options.forEach((o) => {
         const b = mk('button', sel[qi].includes(o.label) ? 'on' : '', o.label); if (o.description) b.appendChild(mk('small', '', o.description));
@@ -719,23 +720,23 @@ function drawAsk(force) {
       askEl.appendChild(box);
     });
     const row = mk('div', 'a-row');
-    if (!quick) { const go = mk('button', 'a-go', '提交'); go.disabled = !sel.every((c) => c.length); go.onclick = () => askSend(it, { answer: { kind: 'question', answers: sel.map((c) => ({ choices: c.slice() })) } }); row.appendChild(go); }
+    if (!quick) { const go = mk('button', 'a-go', _t('提交')); go.disabled = !sel.every((c) => c.length); go.onclick = () => askSend(it, { answer: { kind: 'question', answers: sel.map((c) => ({ choices: c.slice() })) } }); row.appendChild(go); }
     row.appendChild(toCindy()); askEl.appendChild(row);
   } else if (it.kind === 'permission' || it.kind === 'plan') {
     if (it.title || it.tool) askEl.appendChild(mk('div', 'a-q', it.tool || it.title));
     if (it.body) askEl.appendChild(mk('div', 'a-body', it.body));
     const row = mk('div', 'a-row');
-    if (it.allowHere) { const ok = mk('button', 'a-go', it.companionId === 'ui' ? '允许一次' : '允许'); ok.onclick = () => askSend(it, { answer: { kind: it.kind, decision: 'allow' } }); row.appendChild(ok); }
-    const no = mk('button', '', '拒绝'); no.onclick = () => askSend(it, { answer: { kind: it.kind, decision: 'deny' } }); row.appendChild(no);
+    if (it.allowHere) { const ok = mk('button', 'a-go', _t(it.companionId === 'ui' ? '允许一次' : '允许')); ok.onclick = () => askSend(it, { answer: { kind: it.kind, decision: 'allow' } }); row.appendChild(ok); }
+    const no = mk('button', '', _t('拒绝')); no.onclick = () => askSend(it, { answer: { kind: it.kind, decision: 'deny' } }); row.appendChild(no);
     row.appendChild(toCindy()); askEl.appendChild(row);
-    askEl.appendChild(mk('div', 'a-n', it.companionId === 'ui' ? '点按钮会直接替你点 Cindy 里对应的按钮。' : it.allowHere ? '点“允许”后 Cindy 会再弹一个确认框，在那里确认才生效。' : '这条请求内容太长或类型特殊，只能在 Cindy 里允许。'));
+    askEl.appendChild(mk('div', 'a-n', _t(it.companionId === 'ui' ? '点按钮会直接替你点 Cindy 里对应的按钮。' : it.allowHere ? '点“允许”后 Cindy 会再弹一个确认框，在那里确认才生效。' : '这条请求内容太长或类型特殊，只能在 Cindy 里允许。')));
   } else {
-    askEl.appendChild(mk('div', 'a-q', it.title || '有一个请求在等你'));
+    askEl.appendChild(mk('div', 'a-q', it.title || _t('有一个请求在等你')));
     const row = mk('div', 'a-row'); row.appendChild(toCindy()); askEl.appendChild(row);
   }
-  if (it.exp) askEl.appendChild(mk('div', 'a-n', '实验功能：这个系统上的“读取并点击 Cindy 界面”没有经过真机验证，点不到时请回 Cindy 里处理。'));
-  if (it.stale) askEl.appendChild(mk('div', 'a-n', '这条请求不在 Cindy 当前画面（可能切了项目 / 对话或最小化了）。点按钮会先带你回去。'));
-  if (askItems.length > 1) askEl.appendChild(mk('div', 'a-n', '还有 ' + (askItems.length - 1) + ' 个请求在等你'));
+  if (it.exp) askEl.appendChild(mk('div', 'a-n', _t('实验功能：这个系统上的“读取并点击 Cindy 界面”没有经过真机验证，点不到时请回 Cindy 里处理。')));
+  if (it.stale) askEl.appendChild(mk('div', 'a-n', _t('这条请求不在 Cindy 当前画面（可能切了项目 / 对话或最小化了）。点按钮会先带你回去。')));
+  if (askItems.length > 1) askEl.appendChild(mk('div', 'a-n', _t('还有 {0} 个请求在等你', askItems.length - 1)));
   placeAsk();
 }
 onEvt('ask:update', (items) => { askItems = Array.isArray(items) ? items : []; drawAsk(); });
@@ -746,13 +747,13 @@ onEvt('menu:action', async (a, v) => {
   else if (a === 'sleep') { if (sleeping) { wake(); syncAct('wake'); } else { sleepNow(); syncAct('sleep'); } }
   else if (a === 'outfit') { await setOutfit(v, true); }
   else if (a === 'outfit_quiet') { await setOutfit(v, false); }
-  else if (a === 'role_quiet') { cfg = await window.pet.getConfig(); history.length = 0; $('#chat-role').textContent = '与「' + activeRole().name + '」聊天'; }
+  else if (a === 'role_quiet') { cfg = await window.pet.getConfig(); history.length = 0; $('#chat-role').textContent = _t('与「{0}」聊天', _t(activeRole().name)); }
   else if (a === 'action') { lastInteract = now(); doAction(v); syncAct('action', v); }
   else if (a === 'action_quiet') { lastInteract = now(); doAction(v); }
   else if (a === 'scale') { await setScale(v); }
   else if (a === 'dock') { lastInteract = now(); wake(true); dockTo(v, false); }
   else if (a === 'walk') { cfg.walk = v; if (!v) walking = null; }
-  else if (a === 'role') { cfg = await window.pet.getConfig(); history.length = 0; logEl.innerHTML = ''; setPose('talk', 3000); say('我现在是「' + activeRole().name + '」啦。'); }
+  else if (a === 'role') { cfg = await window.pet.getConfig(); history.length = 0; logEl.innerHTML = ''; setPose('talk', 3000); say(_t('我现在是「{0}」啦。', _t(activeRole().name))); }
 });
 onEvt('pet:say', ({ text, mood }) => { wake(true); lastInteract = now(); reactMood(mood || 'talk', 6000); say(text, 9000); });
 onEvt('update:available', (info) => { try { drawUpdateCard(info); } catch (e) { console.error(e); } });
@@ -773,21 +774,21 @@ function drawUpdateCard(info) {
   const old = document.getElementById('upd-card'); if (old) old.remove();
   const card = mk('div', ''); card.id = 'upd-card';
   card.style.cssText = 'position:absolute;z-index:9999;display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:12px;background:rgba(40,44,74,.92);color:#fff;font-size:13px;width:230px;box-shadow:0 4px 16px rgba(0,0,0,.35);left:50%;transform:translateX(-50%);';
-  const t = mk('div', '', `桌宠有新版本 v${info.latest}（当前 v${info.current}）`);
+  const t = mk('div', '', _t('桌宠有新版本 v{0}（当前 v{1}）', info.latest, info.current));
   t.style.cssText = 'font-weight:600;';
   card.appendChild(t);
   // 进度条
   const barWrap = mk('div', ''); barWrap.style.cssText = 'height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden;';
   const bar = mk('div', ''); bar.id = 'upd-bar'; bar.style.cssText = 'height:100%;width:0%;background:#4f7cff;transition:width .3s;';
   barWrap.appendChild(bar); card.appendChild(barWrap);
-  const stTxt = mk('div', '', '正在下载…'); stTxt.id = 'upd-st'; stTxt.style.cssText = 'font-size:11px;opacity:.85;';
+  const stTxt = mk('div', '', _t('正在下载…')); stTxt.id = 'upd-st'; stTxt.style.cssText = 'font-size:11px;opacity:.85;';
   card.appendChild(stTxt);
   const row = mk('div', ''); row.style.cssText = 'display:flex;gap:8px;';
   const mkBtn = (label, bg, cb) => { const b = mk('button', '', label); b.style.cssText = `flex:1;padding:4px 8px;border:0;border-radius:8px;background:${bg};color:#fff;font-size:12px;cursor:pointer;`; b.onclick = cb; return b; };
-  const goBtn = mkBtn('去下载', '#4f7cff', () => { window.pet.updateOpen(info.url); card.remove(); });
+  const goBtn = mkBtn(_t('去下载'), '#4f7cff', () => { window.pet.updateOpen(info.url); card.remove(); });
   goBtn.id = 'upd-go';
   row.appendChild(goBtn);
-  row.appendChild(mkBtn('跳过', 'rgba(255,255,255,.18)', () => { window.pet.updateSkip(info.latest); card.remove(); }));
+  row.appendChild(mkBtn(_t('跳过'), 'rgba(255,255,255,.18)', () => { window.pet.updateSkip(info.latest); card.remove(); }));
   card.appendChild(row);
   const close = mk('div', '✕'); close.style.cssText = 'position:absolute;top:2px;right:6px;cursor:pointer;opacity:.6;font-size:11px;'; close.onclick = () => card.remove(); card.appendChild(close);
   document.body.appendChild(card);
@@ -800,14 +801,14 @@ function updProgress(st) {
   updCardPos();
   if (bar && st.pct != null) bar.style.width = Math.min(100, st.pct) + '%';
   if (stEl) {
-    if (st.downloaded) stEl.textContent = '下载完成，可以更新了';
-    else if (st.error) stEl.textContent = '下载失败：' + st.error;
-    else if (st.downloading) stEl.textContent = `正在下载 ${st.pct}%（${Math.round((st.got||0)/1048576)} / ${Math.round((st.total||0)/1048576)} MB）`;
+    if (st.downloaded) stEl.textContent = _t('下载完成，可以更新了');
+    else if (st.error) stEl.textContent = _t('下载失败：') + st.error;
+    else if (st.downloading) stEl.textContent = _t('正在下载 {0}%（{1} / {2} MB）', st.pct, Math.round((st.got||0)/1048576), Math.round((st.total||0)/1048576));
   }
   if (st.downloaded) {
     const go = document.getElementById('upd-go');
-    if (go) { go.textContent = '立即更新'; go.style.background = '#38b03a'; }
-    go.onclick = async () => { go.textContent = '安装中…'; await window.pet.updateInstall(); };
+    if (go) { go.textContent = _t('立即更新'); go.style.background = '#38b03a'; }
+    go.onclick = async () => { go.textContent = _t('安装中…'); await window.pet.updateInstall(); };
     // 重置自动收起计时：下载完多给 5 分钟
     setTimeout(() => { if (card.isConnected) card.remove(); }, 300000);
   }

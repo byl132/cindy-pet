@@ -21,6 +21,14 @@ const p = parseCards(permission);
 check(p.length === 1 && p[0].kind === 'permission', '确认卡数量');
 check(p[0] && p[0].title === '允许运行这条命令？' && /rm -rf build/.test(p[0].body), '确认卡内容');
 check(p[0] && permission[p[0].allowIdx].n.startsWith('允许一次') && permission[p[0].denyIdx].n.startsWith('拒绝'), '确认卡按钮');
+// Cindy 界面切到西班牙语 / 英语时（按钮文字取自 Cindy 语言包）
+const qEs = parseCards([T(20, 'Prueba'), B(19, 'Minimizar pregunta'), T(19, 'Elegí una opción'), B(19, 'Plan A 1'), T(21, 'Plan A'), T(21, 'Probar esto'), T(20, '1'), B(19, 'Escribe algo más… 2'), B(19, 'Iniciar entrada de voz'), B(19, 'Omitir')]);
+check(qEs.length === 1 && qEs[0].question === 'Elegí una opción' && qEs[0].options.map((o) => o.label).join() === 'Plan A', '提问卡（西班牙语）');
+const pEs = [T(10, '¿Permitir ejecutar este comando?'), T(10, 'rm -rf build'), B(10, 'Denegar Esc'), T(11, 'Denegar'), B(10, 'Permitir una vez Enter'), T(11, 'Permitir una vez')];
+const pe = parseCards(pEs);
+check(pe.length === 1 && pe[0].title === '¿Permitir ejecutar este comando?' && pEs[pe[0].allowIdx].n.startsWith('Permitir una vez') && pEs[pe[0].denyIdx].n.startsWith('Denegar'), '确认卡（西班牙语）');
+const pEn = [T(10, 'Allow this command?'), T(10, 'rm -rf build'), B(10, 'Deny Esc'), T(11, 'Deny'), B(10, 'Allow once Enter'), T(11, 'Allow once')];
+check(parseCards(pEn).length === 1 && parseCards(pEn)[0].body === 'rm -rf build', '确认卡（英语）');
 check(parseCards([T(0, '随便聊聊'), B(0, '发送')]).length === 0, '普通界面不应识别出卡片');
 console.log(bad ? '卡片识别自测失败 ' + bad : '卡片识别自测通过');
 process.exit(bad ? 1 : 0);

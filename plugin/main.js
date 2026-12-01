@@ -10,6 +10,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MOODS = ['talk', 'happy', 'shy', 'comfort', 'cheer'];
 const OUTFITS = ['default', 'hoodie', 'gothic', 'pajama'];
 const ACTIONS = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'music', 'video'];
+// 界面语言：跟随 Cindy（与页面同一规则，见 i18n.js）。这里只翻译发给模型的对话框架和文件夹选择框标题，页面文案在页面里翻译
+let uiLang = 'zh-CN';
+const setUiLang = (c) => { uiLang = /^es\b/i.test((c && (c.uiLocale || c.locale)) || '') ? 'es' : 'zh-CN'; };
+Promise.resolve().then(() => cindy.request({ kind: 'app-context' })).then((r) => setUiLang(r && r.context)).catch(() => {});
+const ES = {
+  '用户：': 'Usuario: ', '桌宠：': 'Mascota: ', '\n\n【对话记录】\n': '\n\n[HISTORIAL DE LA CHARLA]\n',
+  '\n\n请以桌宠身份回复用户最后一句话，严格遵守上面的规则（含开头的 [mood:xxx] 标签）。只输出回复本身。': '\n\nRespondé como la mascota al último mensaje del usuario, respetando estrictamente las reglas de arriba (incluida la etiqueta [mood:xxx] al principio). Devolvé solo la respuesta.',
+  '选择要让桌宠了解的项目文件夹（只读统计，不会上传）': 'Elegí la carpeta del proyecto que querés que conozca la mascota (solo lectura, no se sube nada)'
+};
+const _t = (s) => (uiLang === 'es' && ES[s]) || s;
 
 function remember(reqId, result) {
   done.set(reqId, result);
@@ -18,10 +28,10 @@ function remember(reqId, result) {
 
 // ================= Cindy 快问快答 =================
 async function askCindy({ system, messages }) {
-  const lines = (messages || []).slice(-16).map((m) => (m.role === 'user' ? '用户：' : '桌宠：') + String(m.content || '')).join('\n');
+  const lines = (messages || []).slice(-16).map((m) => _t(m.role === 'user' ? '用户：' : '桌宠：') + String(m.content || '')).join('\n');
   const prompt = String(system || '').slice(0, 6000) +
-    '\n\n【对话记录】\n' + lines.slice(-12000) +
-    '\n\n请以桌宠身份回复用户最后一句话，严格遵守上面的规则（含开头的 [mood:xxx] 标签）。只输出回复本身。';
+    _t('\n\n【对话记录】\n') + lines.slice(-12000) +
+    _t('\n\n请以桌宠身份回复用户最后一句话，严格遵守上面的规则（含开头的 [mood:xxx] 标签）。只输出回复本身。');
   const r = await cindy.send({ type: 'cindy-request', kind: 'oneshot_text', prompt, maxTokens: 300 });
   if (r && r.ok) return { ok: true, text: String(r.text || '').trim() };
   const code = r && r.errorCode;
@@ -140,7 +150,7 @@ function onEvent(msg) {
 async function projectPick(callId) {
   await loading;
   let picked;
-  try { picked = await cindy.pick({ mode: 'directory', title: '选择要让桌宠了解的项目文件夹（只读统计，不会上传）', ...(callId ? { callId } : {}) }); }
+  try { picked = await cindy.pick({ mode: 'directory', title: _t('选择要让桌宠了解的项目文件夹（只读统计，不会上传）'), ...(callId ? { callId } : {}) }); }
   catch (e) { return { ok: false, error: '无法打开选择框：' + String((e && e.message) || e) }; }
   if (!picked || !picked.ok) return { ok: false, cancelled: true, error: picked && picked.code === 'CANCELLED' ? '已取消' : ((picked && picked.message) || '没有选择文件夹') };
   if (!picked.path) return { ok: false, error: '宿主没有返回文件夹路径（需要较新的 Cindy）。' };
@@ -283,6 +293,7 @@ const ok = (msg, result) => cindy.send({ type: 'tool-result', callId: msg.callId
 
 cindy.onHostMessage(async function (msg) {
   if (msg.type === 'companions-changed') { scheduleAsks(); return; }
+  if (msg.type === 'host-context-changed') { setUiLang(msg.context); return; }
   if (msg.type === 'event') { try { onEvent(msg); } catch (e) {} return; }
   if (msg.type !== 'tool-call') return;
   const a = msg.args || {};
