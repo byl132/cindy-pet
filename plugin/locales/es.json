@@ -1,0 +1,57 @@
+{
+  "name": "Mascota Link",
+  "description": "Mascota estilo Q dentro de Cindy: charla, acaricias y cambio de atuendo. Muestra el uso de tokens frente al presupuesto. Solo los mensajes que envías a la mascota pasan al modelo que elijas, junto con su proveedor; las carpetas de proyecto se quedan en tu equipo.",
+  "whenToUse": "Úsalo para que la mascota hable o actúe, te anime, anuncie tareas terminadas, cambie de atuendo, muestre u oculte la mascota de escritorio, revise el estado de trabajo de la IA o consulte el uso y el estado del proyecto.",
+  "tools": {
+    "pet_say": {
+      "description": "Hace que la mascota diga una frase (para anunciar que una tarea ha terminado, animar, recordar descansar, etc.). Por defecto se muestra en la página de la mascota de Cindy y en la mascota de escritorio.",
+      "parameters": {
+        "/properties/text": {"description": "Lo que dirá la mascota; mejor menos de 60 caracteres y en tono conversacional"},
+        "/properties/mood": {"description": "Emoción o acción al hablar: talk (normal), happy (contenta), shy (tímida), comfort (consuelo), cheer (ánimo)"},
+        "/properties/target": {"description": "Dónde mostrarlo: both (ambos, por defecto), view (solo la página de Cindy), desktop (solo la mascota de escritorio)"}
+      }
+    },
+    "pet_outfit": {
+      "description": "Cambia el atuendo de la mascota.",
+      "parameters": {
+        "/properties/outfit": {"description": "default (jersey de punto), hoodie (sudadera con orejas de gato), gothic (lolita gótica), pajama (pijama de estrellas)"}
+      }
+    },
+    "pet_action": {
+      "description": "Hace que la mascota realice una acción (sentarse, estirarse, abrazar al gato negro, tumbarse a dormir, animar, bebida caliente). Por defecto se hace tanto en la página de Cindy como en la mascota de escritorio.",
+      "parameters": {
+        "/properties/name": {"description": "sit (sentarse), stretch (estirarse), hug (abrazar al gato negro), lie (tumbarse a dormir), cheer (animar), drink (bebida caliente), music (auriculares, escuchando música), video (tableta, viendo un vídeo)"},
+        "/properties/target": {"description": "both (ambos, por defecto), view (solo la página de Cindy), desktop (solo la mascota de escritorio)"}
+      }
+    },
+    "pet_show": {
+      "description": "Muestra u oculta la mascota de escritorio (la aplicación de escritorio debe estar instalada y en ejecución o en la bandeja).",
+      "parameters": {
+        "/properties/visible": {"description": "true para mostrar (por defecto), false para ocultar"}
+      }
+    },
+    "pet_dock": {
+      "description": "Hace que la mascota de escritorio se apoye en un borde de la pantalla (arriba, abajo, izquierda, derecha) o la devuelve al escritorio (none). Solo para la mascota de escritorio.",
+      "parameters": {
+        "/properties/side": {"description": "top (borde superior), bottom (borde inferior), left (borde izquierdo), right (borde derecho), none (volver al escritorio)"}
+      }
+    },
+    "pet_status": {
+      "description": "Comprueba si la mascota de escritorio está en línea y si el relé de «la mascota de escritorio charla con el modelo de Cindy» está disponible."
+    },
+    "pet_work_status": {
+      "description": "Muestra el estado de trabajo actual de Cindy (inactiva, trabajando, pensando, esperando confirmación, error), el uso de tokens de hoy y de este mes, el restante estimado según el presupuesto, el resumen del proyecto y el estado de sus tareas."
+    },
+    "pet_set_budget": {
+      "description": "Define un presupuesto diario o mensual de tokens (0 lo borra; los campos omitidos no cambian). Recalcula de forma independiente el uso restante y el porcentaje a partir del registro original y devuelve si el valor esperado y el mostrado coinciden.",
+      "parameters": {
+        "/properties/daily": {"description": "Presupuesto diario en tokens; 0 lo borra"},
+        "/properties/monthly": {"description": "Presupuesto mensual en tokens; 0 lo borra"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "Vuelve a escanear la carpeta de proyecto que el usuario eligió en la página de la mascota y devuelve un resumen (proporción de lenguajes, número de archivos, TODO, cambios recientes, rama de Git). Si aún no se ha elegido ninguna, se abre un selector de carpetas para que el usuario la elija."
+    }
+  },
+  "mainView": {"title": "Mascota"}
+}

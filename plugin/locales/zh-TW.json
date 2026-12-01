@@ -1,0 +1,57 @@
+{
+  "name": "桌寵聯動",
+  "description": "Q 版桌寵：在 Cindy 裡陪你聊天、被摸摸、換裝；跟著 Cindy 的任務活動工作、思考、等你確認，統計 token 用量並依預算估算剩餘，概覽你選的專案資料夾和任務狀態；並與桌面版（Windows / macOS）雙向同步設定與動作。\n\n【隱私】僅在你於桌寵頁面給桌寵發訊息時，才會把桌寵的角色設定、最近 16 則聊天、Cindy 工作狀態和（設定預算時）今日剩餘百分比交給 Cindy 所選的模型；使用線上模型時，由該模型的服務商收到這些文字；使用本機模型則留在本機。專案資料夾僅在你親自選擇後做唯讀統計，結果只發給本機桌面版，不發給模型或伺服器。外掛不會自動下載或安裝桌面版。",
+  "whenToUse": "想讓桌寵說話或播報、做動作、給你鼓勵與情緒陪伴、任務完成時提醒、切換桌寵服裝、顯示或隱藏桌面版桌寵、查看 AI 目前在忙什麼、今日用量與剩餘預算、專案概覽與任務狀態時找我",
+  "tools": {
+    "pet_say": {
+      "description": "讓桌寵說一句話（用於任務完成播報、鼓勵、提醒休息等）。預設同時在 Cindy 裡的桌寵頁面與桌面版顯示。",
+      "parameters": {
+        "/properties/text": {"description": "桌寵要說的話，建議 60 字以內、口語化"},
+        "/properties/mood": {"description": "說話時的情緒或動作：talk 一般、happy 開心、shy 害羞、comfort 安慰、cheer 歡呼"},
+        "/properties/target": {"description": "顯示位置：both 兩處（預設）、view 僅 Cindy 頁面、desktop 僅桌面版"}
+      }
+    },
+    "pet_outfit": {
+      "description": "切換桌寵服裝。",
+      "parameters": {
+        "/properties/outfit": {"description": "default 預設針織衫、hoodie 貓耳帽衛衣、gothic 哥德洛麗塔、pajama 星星睡衣"}
+      }
+    },
+    "pet_action": {
+      "description": "讓桌寵做一個動作（坐下、伸懶腰、抱黑貓、趴著睡、歡呼、喝熱飲）。預設在 Cindy 頁面與桌面版同時進行。",
+      "parameters": {
+        "/properties/name": {"description": "sit 坐下、stretch 伸懶腰、hug 抱黑貓、lie 趴著睡、cheer 歡呼、drink 喝熱飲、music 戴耳機聽音樂、video 抱平板看影片"},
+        "/properties/target": {"description": "both 兩處（預設）、view 僅 Cindy 頁面、desktop 僅桌面版"}
+      }
+    },
+    "pet_show": {
+      "description": "顯示或隱藏桌面版桌寵（需已安裝桌面版並在執行中或在系統匣待命）。",
+      "parameters": {
+        "/properties/visible": {"description": "true 顯示（預設），false 隱藏"}
+      }
+    },
+    "pet_dock": {
+      "description": "讓桌面版桌寵趴到螢幕的某一邊（上、下、左、右），或回到桌面（none）。僅桌面版支援。",
+      "parameters": {
+        "/properties/side": {"description": "top 上緣、bottom 下緣、left 左緣、right 右緣、none 回到桌面"}
+      }
+    },
+    "pet_status": {
+      "description": "檢查桌面版桌寵是否在線，以及「桌面版用 Cindy 模型聊天」的中繼是否可用。"
+    },
+    "pet_work_status": {
+      "description": "查看 Cindy 目前的工作狀態（空閒、工作中、思考中、等你確認、出錯）、今日與本月 token 用量、依預算估算的剩餘、專案概覽與專案任務狀態。"
+    },
+    "pet_set_budget": {
+      "description": "設定每日或每月 token 預算（0 表示清除，未傳的項目保持不變），並以帳本原始紀錄獨立驗算剩餘用量與百分比，回傳預期值與顯示值是否一致。",
+      "parameters": {
+        "/properties/daily": {"description": "每日預算（tokens），0 清除"},
+        "/properties/monthly": {"description": "每月預算（tokens），0 清除"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "重新掃描使用者在桌寵頁面選擇的專案資料夾，並回傳概覽（語言比例、檔案數、TODO、最近變更、Git 分支）。尚未選擇過時會彈出資料夾選擇框，由使用者親自選擇。"
+    }
+  },
+  "mainView": {"title": "桌寵"}
+}

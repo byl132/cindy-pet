@@ -1,0 +1,59 @@
+{
+  "name": "Desk Pet Link",
+  "description": "Q-style desk pet in Cindy: chat, pet it, change outfits, track token use against budget. Only messages you send the pet go to your chosen model, with its provider; project folders stay local.",
+  "whenToUse": "Use it to make the pet speak, act, encourage you, announce finished tasks, change outfits, show or hide the desktop pet, check AI work status, or see usage and project status.",
+  "tools": {
+    "pet_say": {
+      "description": "Make the pet say one line (for announcing a finished task, encouragement, rest reminders, etc.). Shows in both the Cindy pet page and the desktop pet by default.",
+      "parameters": {
+        "/properties/text": {"description": "What the pet should say; keep it under 60 characters and conversational"},
+        "/properties/mood": {"description": "Mood or motion while speaking: talk (normal), happy, shy, comfort, cheer"},
+        "/properties/target": {"description": "Where to show it: both (default), view (Cindy page only), desktop (desktop pet only)"}
+      }
+    },
+    "pet_outfit": {
+      "description": "Change the pet's outfit.",
+      "parameters": {
+        "/properties/outfit": {"description": "default (knit sweater), hoodie (cat-ear hoodie), gothic (gothic lolita), pajama (star pajamas)"}
+      }
+    },
+    "pet_action": {
+      "description": "Make the pet do an action (sit, stretch, hug the black cat, lie down to sleep, cheer, drink a hot drink). Plays on both the Cindy page and the desktop pet by default.",
+      "parameters": {
+        "/properties/name": {"description": "sit, stretch, hug (hug the black cat), lie (lie down to sleep), cheer, drink (hot drink), music (headphones on, listening to music), video (hold a tablet and watch a video)"},
+        "/properties/target": {"description": "both (default), view (Cindy page only), desktop (desktop pet only)"}
+      }
+    },
+    "pet_show": {
+      "description": "Show or hide the desktop pet (the desktop app must be installed and running or in the tray).",
+      "parameters": {
+        "/properties/visible": {"description": "true to show (default), false to hide"}
+      }
+    },
+    "pet_dock": {
+      "description": "Dock the desktop pet to an edge of the screen (top, bottom, left, right), or return it to the desktop (none). Desktop pet only.",
+      "parameters": {
+        "/properties/side": {"description": "top (top edge), bottom (bottom edge), left (left edge), right (right edge), none (back to the desktop)"}
+      }
+    },
+    "pet_status": {
+      "description": "Check whether the desktop pet is online, and whether the relay for 'desktop pet chats with the Cindy model' is available."
+    },
+    "pet_work_status": {
+      "description": "Show Cindy's current work state (idle, working, thinking, waiting for confirmation, error), today's and this month's token usage, the remaining estimate against your budget, a project overview, and project task status."
+    },
+    "pet_set_budget": {
+      "description": "Set a daily or monthly token budget (0 clears it; omitted fields stay unchanged). Recomputes the remaining usage and percentage from the raw ledger and reports whether the expected and displayed values match.",
+      "parameters": {
+        "/properties/daily": {"description": "Daily budget in tokens; 0 clears it"},
+        "/properties/monthly": {"description": "Monthly budget in tokens; 0 clears it"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "Rescan the project folder the user picked on the pet page and return an overview (language share, file count, TODOs, recent changes, Git branch). If no folder has been picked yet, a folder picker opens for the user to choose one."
+    }
+  },
+  "mainView": {
+    "title": "Desk Pet"
+  }
+}

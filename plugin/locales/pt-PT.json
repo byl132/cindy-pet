@@ -1,0 +1,57 @@
+{
+  "name": "Ligação ao Pet de Secretária",
+  "description": "Pet estilo Q no Cindy: conversar, fazer festas, mudar de roupa e acompanhar o consumo de tokens face ao orçamento. Só as mensagens que envias ao pet seguem para o modelo escolhido, com o respetivo fornecedor; as pastas de projeto ficam no teu computador.",
+  "whenToUse": "Usa para fazer o pet falar ou agir, incentivar-te, anunciar tarefas concluídas, mudar de roupa, mostrar ou ocultar o pet de secretária, ver o estado de trabalho da IA ou consultar o consumo e o estado do projeto.",
+  "tools": {
+    "pet_say": {
+      "description": "Faz o pet dizer uma frase (para anunciar uma tarefa concluída, incentivar, lembrar de fazer pausas, etc.). Aparece por predefinição na página do pet do Cindy e no pet de secretária.",
+      "parameters": {
+        "/properties/text": {"description": "O que o pet vai dizer; de preferência menos de 60 caracteres e em tom conversacional"},
+        "/properties/mood": {"description": "Emoção ou ação ao falar: talk (normal), happy (feliz), shy (tímido), comfort (consolo), cheer (animação)"},
+        "/properties/target": {"description": "Onde mostrar: both (ambos, predefinido), view (só a página do Cindy), desktop (só o pet de secretária)"}
+      }
+    },
+    "pet_outfit": {
+      "description": "Muda a roupa do pet.",
+      "parameters": {
+        "/properties/outfit": {"description": "default (camisola de malha), hoodie (sweat com orelhas de gato), gothic (lolita gótica), pajama (pijama de estrelas)"}
+      }
+    },
+    "pet_action": {
+      "description": "Faz o pet executar uma ação (sentar, espreguiçar-se, abraçar o gato preto, deitar-se para dormir, animar, bebida quente). Por predefinição, acontece na página do Cindy e no pet de secretária.",
+      "parameters": {
+        "/properties/name": {"description": "sit (sentar), stretch (espreguiçar-se), hug (abraçar o gato preto), lie (deitar-se para dormir), cheer (animar), drink (bebida quente), music (auscultadores, a ouvir música), video (tablet, a ver um vídeo)"},
+        "/properties/target": {"description": "both (ambos, predefinido), view (só a página do Cindy), desktop (só o pet de secretária)"}
+      }
+    },
+    "pet_show": {
+      "description": "Mostra ou oculta o pet de secretária (a aplicação de secretária tem de estar instalada e em execução ou na bandeja do sistema).",
+      "parameters": {
+        "/properties/visible": {"description": "true para mostrar (predefinido), false para ocultar"}
+      }
+    },
+    "pet_dock": {
+      "description": "Encaixa o pet de secretária numa borda do ecrã (topo, fundo, esquerda, direita) ou devolve-o ao ambiente de trabalho (none). Apenas pet de secretária.",
+      "parameters": {
+        "/properties/side": {"description": "top (borda superior), bottom (borda inferior), left (borda esquerda), right (borda direita), none (de volta ao ambiente de trabalho)"}
+      }
+    },
+    "pet_status": {
+      "description": "Verifica se o pet de secretária está online e se o relé «o pet de secretária conversa com o modelo do Cindy» está disponível."
+    },
+    "pet_work_status": {
+      "description": "Mostra o estado de trabalho atual do Cindy (inativo, a trabalhar, a pensar, a aguardar confirmação, erro), o consumo de tokens de hoje e deste mês, a estimativa do restante segundo o orçamento, a visão geral do projeto e o estado das tarefas do projeto."
+    },
+    "pet_set_budget": {
+      "description": "Define um orçamento de tokens diário ou mensal (0 remove-o; os campos omitidos mantêm-se). Recalcula de forma independente o consumo restante e a percentagem a partir do registo original e indica se o valor esperado e o apresentado coincidem.",
+      "parameters": {
+        "/properties/daily": {"description": "Orçamento diário em tokens; 0 remove-o"},
+        "/properties/monthly": {"description": "Orçamento mensal em tokens; 0 remove-o"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "Volta a analisar a pasta de projeto que o utilizador escolheu na página do pet e devolve uma visão geral (proporção de linguagens, número de ficheiros, TODO, alterações recentes, ramo Git). Se ainda não houver pasta escolhida, abre-se um seletor para o utilizador a escolher."
+    }
+  },
+  "mainView": {"title": "Pet"}
+}

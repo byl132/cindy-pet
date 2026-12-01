@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'">
-<title>桌宠设置</title>
+<title data-i18n="桌宠设置">桌宠设置</title>
 <style>
 body{font-family:"Microsoft YaHei",sans-serif;margin:0;padding:18px 22px;background:#16152a;color:#e8e8f4;font-size:14px}
 h2{margin:18px 0 8px;font-size:15px;color:#9aa6ff;border-bottom:1px solid #33325a;padding-bottom:4px}
@@ -16,37 +16,38 @@ button.gray{background:#3a3960}
 code{background:#0f0e20;padding:1px 5px;border-radius:4px}
 #msg{color:#7fe3a0;margin-left:8px}
 </style></head><body>
-<h2>对话来源</h2>
-<label>桌宠聊天用哪个模型</label>
-<select id="backend"><option value="api">自己填写的 OpenAI 兼容接口（下方）</option><option value="cindy">Cindy 模型（需在 Cindy 中安装并启用“桌宠联动”插件）</option></select>
-<label>Cindy 中继地址</label><input id="relayUrl" placeholder="http://127.0.0.1:47832">
-<h2>AI 模型接口</h2>
-<div class="row"><div><label>快速预设</label><select id="preset"><option value="">（不改动）</option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="ollama">Ollama（本机，无需 Key）</option><option value="lmstudio">LM Studio（本机）</option></select></div>
-<div><label>接口类型</label><select id="apiType"><option value="openai">OpenAI 兼容（/chat/completions）</option><option value="anthropic">Anthropic（/v1/messages）</option><option value="gemini">Google Gemini</option></select></div></div>
-<label>接口地址 Base URL</label><input id="baseUrl" placeholder="https://api.openai.com/v1">
-<div class="row"><div><label>API Key</label><input id="apiKey" type="password"></div><div><label>默认模型</label><input id="model" placeholder="gpt-4o-mini"></div></div>
-<div class="hint">OpenAI 兼容类型可填 OpenAI、DeepSeek、通义、Kimi、OneAPI、Ollama、LM Studio 等；本机地址（localhost）可不填 Key。</div>
+<div class="row" style="margin:8px 0 14px"><label><span data-i18n="语言 / Language">语言 / Language</span> <select id="langSel"><option value="auto" data-i18n="跟随系统">跟随系统</option><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en">English</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt-PT">Português (Portugal)</option><option value="pt-BR">Português (Brasil)</option></select></label></div>
+<h2><span data-i18n="对话来源">对话来源</span></h2>
+<label><span data-i18n="桌宠聊天用哪个模型">桌宠聊天用哪个模型</span></label>
+<select id="backend"><option value="api"><span data-i18n="自己填写的 OpenAI 兼容接口（下方）">自己填写的 OpenAI 兼容接口（下方）</span></option><option value="cindy"><span data-i18n="Cindy 模型（需在 Cindy 中安装并启用“桌宠联动”插件）">Cindy 模型（需在 Cindy 中安装并启用“桌宠联动”插件）</span></option></select>
+<label><span data-i18n="Cindy 中继地址">Cindy 中继地址</span></label><input id="relayUrl" placeholder="http://127.0.0.1:47832">
+<h2><span data-i18n="AI 模型接口">AI 模型接口</span></h2>
+<div class="row"><div><label><span data-i18n="快速预设">快速预设</span></label><select id="preset"><option value=""><span data-i18n="（不改动）">（不改动）</span></option><option value="openai">OpenAI</option><option value="deepseek">DeepSeek</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="ollama"><span data-i18n="Ollama（本机，无需 Key）">Ollama（本机，无需 Key）</span></option><option value="lmstudio"><span data-i18n="LM Studio（本机）">LM Studio（本机）</span></option></select></div>
+<div><label><span data-i18n="接口类型">接口类型</span></label><select id="apiType"><option value="openai"><span data-i18n="OpenAI 兼容（/chat/completions）">OpenAI 兼容（/chat/completions）</span></option><option value="anthropic">Anthropic（/v1/messages）</option><option value="gemini">Google Gemini</option></select></div></div>
+<label><span data-i18n="接口地址 Base URL">接口地址 Base URL</span></label><input id="baseUrl" placeholder="https://api.openai.com/v1">
+<div class="row"><div><label>API Key</label><input id="apiKey" type="password"></div><div><label><span data-i18n="默认模型">默认模型</span></label><input id="model" placeholder="gpt-4o-mini"></div></div>
+<div class="hint"><span data-i18n="OpenAI 兼容类型可填 OpenAI、DeepSeek、通义、Kimi、OneAPI、Ollama、LM Studio 等；本机地址（localhost）可不填 Key。">OpenAI 兼容类型可填 OpenAI、DeepSeek、通义、Kimi、OneAPI、Ollama、LM Studio 等；本机地址（localhost）可不填 Key。</span></div>
 
-<h2>AI 角色（可联动不同模型）</h2>
-<label>当前角色</label><select id="roleSel"></select>
-<label>角色名称</label><input id="roleName">
-<label>该角色使用的模型（留空 = 默认模型）</label><input id="roleModel">
-<label>角色设定 Prompt</label><textarea id="rolePrompt"></textarea>
-<button id="addRole" class="gray">＋ 新角色</button><button id="delRole" class="gray">删除当前角色</button>
+<h2><span data-i18n="AI 角色（可联动不同模型）">AI 角色（可联动不同模型）</span></h2>
+<label><span data-i18n="当前角色">当前角色</span></label><select id="roleSel"></select>
+<label><span data-i18n="角色名称">角色名称</span></label><input id="roleName">
+<label><span data-i18n="该角色使用的模型（留空 = 默认模型）">该角色使用的模型（留空 = 默认模型）</span></label><input id="roleModel">
+<label><span data-i18n="角色设定 Prompt">角色设定 Prompt</span></label><textarea id="rolePrompt"></textarea>
+<button id="addRole" class="gray"><span data-i18n="＋ 新角色">＋ 新角色</span></button><button id="delRole" class="gray"><span data-i18n="删除当前角色">删除当前角色</span></button>
 
-<h2>桌宠行为</h2>
-<div class="row"><div><label>你的称呼</label><input id="userName"></div><div><label>关怀提醒间隔（分钟）</label><input id="care" type="number" min="5"></div></div>
-<div class="row"><div><label>大小（0.5 – 1.4，也可在桌宠身上滚轮或右键 → 大小）</label><input id="scale" type="number" step="0.05" min="0.5" max="1.4"></div><div></div></div>
-<div class="chk"><input id="walk" type="checkbox"><span>允许自动在屏幕底部走动</span></div>
-<div class="chk"><input id="autoUpdate" type="checkbox"><span>启动时自动检查新版本（有新版时桌宠提醒并弹出通知）</span></div>
-<div class="row"><div><button id="checkNow" class="gray">立即检查更新</button><span id="updMsg" style="margin-left:8px"></span></div><div></div></div>
+<h2><span data-i18n="桌宠行为">桌宠行为</span></h2>
+<div class="row"><div><label><span data-i18n="你的称呼">你的称呼</span></label><input id="userName"></div><div><label><span data-i18n="关怀提醒间隔（分钟）">关怀提醒间隔（分钟）</span></label><input id="care" type="number" min="5"></div></div>
+<div class="row"><div><label><span data-i18n="大小（0.5 – 1.4，也可在桌宠身上滚轮或右键 → 大小）">大小（0.5 – 1.4，也可在桌宠身上滚轮或右键 → 大小）</span></label><input id="scale" type="number" step="0.05" min="0.5" max="1.4"></div><div></div></div>
+<div class="chk"><input id="walk" type="checkbox"><span><span data-i18n="允许自动在屏幕底部走动">允许自动在屏幕底部走动</span></span></div>
+<div class="chk"><input id="autoUpdate" type="checkbox"><span><span data-i18n="启动时自动检查新版本（有新版时桌宠提醒并弹出通知）">启动时自动检查新版本（有新版时桌宠提醒并弹出通知）</span></span></div>
+<div class="row"><div><button id="checkNow" class="gray"><span data-i18n="立即检查更新">立即检查更新</span></button><span id="updMsg" style="margin-left:8px"></span></div><div></div></div>
 
-<h2>Cindy / 外部联动（本地通知服务）</h2>
-<div class="row"><div><label>端口</label><input id="port" type="number"></div><div><label>令牌 Token（可空）</label><input id="token"></div></div>
-<div class="hint">桌宠监听 <code>127.0.0.1</code>。例如 Cindy 任务完成后让桌宠播报：<br>
+<h2><span data-i18n="Cindy / 外部联动（本地通知服务）">Cindy / 外部联动（本地通知服务）</span></h2>
+<div class="row"><div><label><span data-i18n="端口">端口</span></label><input id="port" type="number"></div><div><label><span data-i18n="令牌 Token（可空）">令牌 Token（可空）</span></label><input id="token"></div></div>
+<div class="hint"><span data-i18n="桌宠监听">桌宠监听</span><code>127.0.0.1</code><span data-i18n="。例如 Cindy 任务完成后让桌宠播报：">。例如 Cindy 任务完成后让桌宠播报：</span><br>
 <code>curl -X POST http://127.0.0.1:47831/event -d "{\"type\":\"task_done\",\"title\":\"整理文档\"}"</code><br>
-自定义说话：<code>/say</code>，参数 <code>{"text":"...","mood":"happy|shy|comfort|talk"}</code>。修改端口后保存即生效。</div>
+自定义说话：<code>/say</code><span data-i18n="，参数">，参数</span><code>{"text":"...","mood":"happy|shy|comfort|talk"}</code><span data-i18n="。修改端口后保存即生效。">。修改端口后保存即生效。</span></div>
 
-<button id="save">保存</button><span id="msg"></span>
+<button id="save"><span data-i18n="保存">保存</span></button><span id="msg"></span>
 <script src="settings.js"></script>
 </body></html>

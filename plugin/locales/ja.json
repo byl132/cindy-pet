@@ -1,0 +1,57 @@
+{
+  "name": "デスクトップペット連携",
+  "description": "Cindy の中で一緒にチャットしたり、なでたり、衣装を変えたりできる Q版ペット。token の使用量と予算の残りを表示します。ペットにメッセージを送ったときだけ、その内容がCindy で選んだモデルに渡ります。プロジェクトフォルダは選んだ後に統計だけ読み取り、モデルやサーバーには送りません。",
+  "whenToUse": "ペットに話させたり、動作をさせたり、励ましてもらったり、タスク完了を知らせたり、衣装を変えたり、デスクトップ版の表示を切り替えたり、AI の作業状況や使用量、プロジェクト状況を確認したいときに使います。",
+  "tools": {
+    "pet_say": {
+      "description": "ペットにひとこと話させます（タスク完了の報告、励まし、休憩のリマインドなど）。既定では Cindy のペットページとデスクトップ版の両方に表示されます。",
+      "parameters": {
+        "/properties/text": {"description": "ペットが話す内容。60文字以内、口語的に推奨"},
+        "/properties/mood": {"description": "話すときの感情や動作：talk 普通、happy うれしい、shy 照れ、comfort なぐさめ、cheer 歓声"},
+        "/properties/target": {"description": "表示先：both 両方（既定）、view Cindy のページのみ、desktop デスクトップ版のみ"}
+      }
+    },
+    "pet_outfit": {
+      "description": "ペットの衣装を変えます。",
+      "parameters": {
+        "/properties/outfit": {"description": "default 既定のニット、hoodie 猫耳パーカー、gothic ゴシックロリータ、pajama 星柄パジャマ"}
+      }
+    },
+    "pet_action": {
+      "description": "ペットに動作をさせます（座る、伸び、黒猫を抱く、うつ伏せで寝る、歓声、ホットドリンク）。既定では Cindy のページとデスクトップ版の両方で行います。",
+      "parameters": {
+        "/properties/name": {"description": "sit 座る、stretch 伸び、hug 黒猫を抱く、lie うつ伏せで寝る、cheer 歓声、drink ホットドリンク、music イヤホンで音楽を聴く、video タブレットで動画を見る"},
+        "/properties/target": {"description": "both 両方（既定）、view Cindy のページのみ、desktop デスクトップ版のみ"}
+      }
+    },
+    "pet_show": {
+      "description": "デスクトップ版のペットを表示または非表示にします（デスクトップ版がインストール済みで、起動中またはトレイで待機している必要があります）。",
+      "parameters": {
+        "/properties/visible": {"description": "true で表示（既定）、false で非表示"}
+      }
+    },
+    "pet_dock": {
+      "description": "デスクトップ版のペットを画面の端（上・下・左・右）にくっつけるか、デスクトップに戻します（none）。デスクトップ版のみ対応。",
+      "parameters": {
+        "/properties/side": {"description": "top 上端、bottom 下端、left 左端、right 右端、none デスクトップに戻す"}
+      }
+    },
+    "pet_status": {
+      "description": "デスクトップ版のペットがオンラインか、「デスクトップ版で Cindy のモデルを使ってチャット」の中継が使えるかを確認します。"
+    },
+    "pet_work_status": {
+      "description": "Cindy の現在の作業状態（待機・作業中・考え中・確認待ち・エラー）、今日と今月の token 使用量、予算に基づく残りの推定、プロジェクト概要、プロジェクトのタスク状況を表示します。"
+    },
+    "pet_set_budget": {
+      "description": "1日・1か月の token 予算を設定します（0 で解除、省略した項目は変更しません）。元帳の生データから残りの使用量と割合を独立に再計算し、期待値と表示値が一致するかを返します。",
+      "parameters": {
+        "/properties/daily": {"description": "1日の予算（tokens）、0 で解除"},
+        "/properties/monthly": {"description": "1か月の予算（tokens）、0 で解除"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "ユーザーがペットページで選んだプロジェクトフォルダを再スキャンして概要（言語の割合、ファイル数、TODO、最近の変更、Git ブランチ）を返します。まだ選んでいない場合は、フォルダ選択ダイアログが開き、ユーザー自身が選びます。"
+    }
+  },
+  "mainView": {"title": "デスクトップペット"}
+}

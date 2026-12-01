@@ -4,6 +4,8 @@ const path = require('path');
 contextBridge.exposeInMainWorld('pet', {
   asset: (name) => fs.readFileSync(path.join(__dirname, 'assets', name)),
   getConfig: () => ipcRenderer.invoke('config:get'),
+  i18nTables: require('./i18n').STRINGS,
+  i18nPet: require('./i18n-pet'),
   setConfig: (p) => ipcRenderer.invoke('config:set', p),
   patchState: (p) => ipcRenderer.invoke('state:patch', p),
   chat: (messages) => ipcRenderer.invoke('chat:send', { messages }),
@@ -31,6 +33,11 @@ contextBridge.exposeInMainWorld('pet', {
   emit: (kind, a, b) => ipcRenderer.send('pet:emit', kind, a, b),
   setDock: (d) => ipcRenderer.send('dock:set', d),
   addAffection: (n) => ipcRenderer.send('affection:add', n),
+  // 聊天独立窗口
+  chatOpen: () => ipcRenderer.send('chat:open'),
+  chatClose: () => ipcRenderer.send('chat:close'),
+  chatMood: (mood) => ipcRenderer.send('pet:chat-mood', mood),
+  chatSent: () => ipcRenderer.send('pet:chat-sent'),
   reminders: {
     list: () => ipcRenderer.invoke('reminders:list'),
     add: (r) => ipcRenderer.invoke('reminders:add', r),

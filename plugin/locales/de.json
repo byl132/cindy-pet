@@ -1,0 +1,57 @@
+{
+  "name": "Desktop-Pet-Verbindung",
+  "description": "Q-Stil-Pet in Cindy: chatten, streicheln, Outfits wechseln, Token-Verbrauch gegen Budget verfolgen. Nur Nachrichten, die du dem Pet schickst, gehen an dein gewähltes Modell und dessen Anbieter; Projektordner bleiben lokal.",
+  "whenToUse": "Nutze es, damit das Pet spricht oder etwas tut, dich ermutigt, fertige Aufgaben meldet, das Outfit wechselt, das Desktop-Pet ein- oder ausblendet, den Arbeitsstatus der KI prüft oder Nutzung und Projektstatus ansieht.",
+  "tools": {
+    "pet_say": {
+      "description": "Lässt das Pet einen Satz sagen (z. B. fertige Aufgaben melden, ermutigen, Pausen erinnern). Standardmäßig auf der Cindy-Pet-Seite und dem Desktop-Pet sichtbar.",
+      "parameters": {
+        "/properties/text": {"description": "Was das Pet sagt; möglichst unter 60 Zeichen und umgangssprachlich"},
+        "/properties/mood": {"description": "Stimmung oder Bewegung beim Sprechen: talk (normal), happy (fröhlich), shy (schüchtern), comfort (tröstend), cheer (jubelnd)"},
+        "/properties/target": {"description": "Wo es angezeigt wird: both (beides, Standard), view (nur Cindy-Seite), desktop (nur Desktop-Pet)"}
+      }
+    },
+    "pet_outfit": {
+      "description": "Wechselt das Outfit des Pets.",
+      "parameters": {
+        "/properties/outfit": {"description": "default (Strickpullover), hoodie (Kapuzenpulli mit Katzenohren), gothic (Gothic Lolita), pajama (Sternen-Schlafanzug)"}
+      }
+    },
+    "pet_action": {
+      "description": "Lässt das Pet eine Aktion ausführen (sitzen, sich strecken, die schwarze Katze umarmen, zum Schlafen hinlegen, jubeln, heißes Getränk). Standardmäßig auf der Cindy-Seite und dem Desktop-Pet.",
+      "parameters": {
+        "/properties/name": {"description": "sit (sitzen), stretch (sich strecken), hug (schwarze Katze umarmen), lie (zum Schlafen hinlegen), cheer (jubeln), drink (heißes Getränk), music (Kopfhörer, Musik hören), video (Tablet, Video schauen)"},
+        "/properties/target": {"description": "both (beides, Standard), view (nur Cindy-Seite), desktop (nur Desktop-Pet)"}
+      }
+    },
+    "pet_show": {
+      "description": "Zeigt oder versteckt das Desktop-Pet (die Desktop-App muss installiert sein und laufen oder im Infobereich warten).",
+      "parameters": {
+        "/properties/visible": {"description": "true zum Anzeigen (Standard), false zum Ausblenden"}
+      }
+    },
+    "pet_dock": {
+      "description": "Heftet das Desktop-Pet an einen Bildschirmrand (oben, unten, links, rechts) oder bringt es zurück auf den Desktop (none). Nur Desktop-Pet.",
+      "parameters": {
+        "/properties/side": {"description": "top (oberer Rand), bottom (unterer Rand), left (linker Rand), right (rechter Rand), none (zurück auf den Desktop)"}
+      }
+    },
+    "pet_status": {
+      "description": "Prüft, ob das Desktop-Pet online ist und ob die Weiterleitung „Desktop-Pet chattet mit dem Cindy-Modell“ verfügbar ist."
+    },
+    "pet_work_status": {
+      "description": "Zeigt Cindys aktuellen Arbeitsstatus (inaktiv, arbeitet, denkt nach, wartet auf Bestätigung, Fehler), den Token-Verbrauch von heute und diesem Monat, die geschätzte Restmenge laut Budget, eine Projektübersicht und den Aufgabenstatus des Projekts."
+    },
+    "pet_set_budget": {
+      "description": "Setzt ein tägliches oder monatliches Token-Budget (0 löscht es; nicht angegebene Felder bleiben unverändert). Berechnet Restverbrauch und Prozentsatz unabhängig aus dem Rohprotokoll neu und meldet, ob erwarteter und angezeigter Wert übereinstimmen.",
+      "parameters": {
+        "/properties/daily": {"description": "Tagesbudget in Token; 0 löscht es"},
+        "/properties/monthly": {"description": "Monatsbudget in Token; 0 löscht es"}
+      }
+    },
+    "pet_project_scan": {
+      "description": "Scannt den vom Nutzer auf der Pet-Seite gewählten Projektordner erneut und gibt eine Übersicht zurück (Sprachanteile, Dateianzahl, TODOs, letzte Änderungen, Git-Branch). Ist noch kein Ordner gewählt, öffnet sich ein Ordnerauswahldialog, in dem der Nutzer selbst auswählt."
+    }
+  },
+  "mainView": {"title": "Pet"}
+}
