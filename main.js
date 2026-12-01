@@ -192,9 +192,8 @@ function installUpdate() {
   plog('[update] 启动安装器', dlState.file);
   try {
     if (process.platform === 'win32') {
-      // NSIS 静默安装：/S 静默；安装器会复用已有目录，装完由它重启应用（allowToChangeInstallationDirectory 但静默时走默认）
-      const child = require('child_process').spawn(dlState.file, ['/S'], { detached: true, stdio: 'ignore' });
-      child.unref();
+      // 打开安装向导（不静默安装）：用户在安装页面里确认后再装；桌宠随后退出，避免文件被占用
+      shell.openPath(dlState.file);
       setTimeout(() => { quitting = true; app.quit(); }, 1500);
       return { installing: true };
     }

@@ -29,6 +29,7 @@
       "scripts/cindy-ui-mac.js",
       "scripts/cindy-ui-linux.py",
       "ui-cards.js",
+      "card-labels.js",
       "renderer/**/*",
       "assets/**/*",
       "package.json"

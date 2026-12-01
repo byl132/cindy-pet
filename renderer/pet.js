@@ -726,14 +726,26 @@ function updProgress(st) {
     else if (st.downloading) stEl.textContent = tt(`正在下载 ${st.pct}%（${Math.round((st.got||0)/1048576)} / ${Math.round((st.total||0)/1048576)} MB）`, `Downloading ${st.pct}% (${Math.round((st.got||0)/1048576)} / ${Math.round((st.total||0)/1048576)} MB)`);
   }
   if (st.downloaded) {
+    // 下载完成：弹出“是否现在安装”的提示，安装 → 打开安装向导；稍后 → 关闭提示
+    const q = document.getElementById('upd-st'); if (q) q.textContent = tt('下载完成，是否现在安装？', 'Download complete. Install now?');
     const go = document.getElementById('upd-go');
-    if (go) { go.textContent = tt('立即更新', 'Update now'); go.style.background = '#38b03a'; }
-    go.onclick = async () => { go.textContent = tt('安装中…', 'Installing…'); await window.pet.updateInstall(); };
+    if (go) {
+      go.textContent = tt('安装', 'Install'); go.style.background = '#38b03a';
+      go.onclick = async () => { go.textContent = tt('正在打开安装程序…', 'Opening installer…'); await window.pet.updateInstall(); };
+      const row = go.parentElement;
+      if (row && !row.querySelector('.upd-later')) {
+        [...row.querySelectorAll('button')].forEach((b) => { if (b !== go) b.remove(); });
+        const later = mk('button', '', tt('稍后', 'Later')); later.className = 'upd-later';
+        later.style.cssText = 'flex:1;padding:4px 8px;border:0;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;font-size:12px;cursor:pointer;';
+        later.onclick = () => card.remove();
+        row.appendChild(later);
+      }
+    }
     // 重置自动收起计时：下载完多给 5 分钟
     setTimeout(() => { if (card.isConnected) card.remove(); }, 300000);
   }
 }
-onEvt('config:changed', (c) => { const keep = cfg ? cfg.state : null; cfg = c; I18N_CUR = PETI.resolve((c && c.language && c.language !== 'auto') ? c.language : navigator.language); if (keep) cfg.state = { ...c.state, mood: keep.mood, energy: keep.energy }; render(); });
+onEvt('config:changed', (c) => { const keep = cfg ? cfg.state : null; cfg = c; I18N_CUR = PETI.resolve((c && c.language && c.language !== 'auto') ? c.language : navigator.language); if (keep) cfg.state = { ...c.state, mood: keep.mood, energy: keep.energy }; render(); drawAsk(); });
 onEvt('state:changed', (st) => { if (!cfg) return; cfg.state = { ...st, mood: cfg.state.mood, energy: cfg.state.energy }; });
 
 // ---------- 启动 ----------

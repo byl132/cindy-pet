@@ -58,6 +58,15 @@ function Flat($root, $limit) {
   Rec $root 0
   return ,$list
 }
+# Cindy 各语言界面按钮/文字的识别词表（与 card-labels.js 保持一致；括号外的别名是缩略写法）
+$L_Minimize = @('收起问题卡片','收起問題卡片','收问卡','收問卡','Minimize question prompt','Minimizar pedido de resposta','Minimizar pergunta','Minimizar pregunta','Réduire la question','Frage minimieren','質問カードを折りたたむ','질문 카드 접기')
+$L_Custom = @('输入其他回答','輸入其他回答','另书他答','另書他答','Type something else','Escreva outra coisa','Digite outra coisa','Escribe algo más','Saisir autre chose','Etwas anderes eingeben','別の回答を入力','다른 답변 입력')
+$L_Voice = @('开始语音输入','開始語音輸入','始语音输入','始語音輸入','Start voice input','Iniciar introdução por voz','Iniciar entrada por voz','Iniciar entrada de voz','Démarrer la saisie vocale','Spracheingabe starten','音声入力を開始','음성 입력 시작')
+$L_Skip = @('跳过','跳過','略','略過','Skip','Ignorar','Pular','Omitir','Passer','Überspringen','スキップ','건너뛰기')
+$L_Deny = @('拒绝','拒絕','拒','Deny','Recusar','Negar','Denegar','Refuser','Ablehnen','拒否','거부')
+$L_AllowOnce = @('允许一次','允許一次','许一次','許一次','Allow once','Permitir uma vez','Permitir una vez','Autoriser une fois','Einmal erlauben','一度だけ許可','한 번 허용')
+function AnyPrefix($name, $list) { foreach ($p in $list) { if ($name -and $name.StartsWith($p)) { return $true } }; return $false }
+function IsButtonWord($name) { return (@($L_Deny + $L_AllowOnce + @('Esc','Enter')) -contains $name) }
 function Scan {
   $win = CindyWin; if (-not $win) { return @{ items = @(); cindy = $false } }
   $cached = $win.GetUpdatedCache($CacheReq)
@@ -65,14 +74,14 @@ function Scan {
   # ① 提问卡：以“收起问题卡片”为锚
   for ($i = 0; $i -lt $nodes.Count; $i++) {
     $b = $nodes[$i]
-    if ($b.t -eq 'Button' -and $b.n -eq '收起问题卡片') {
+    if ($b.t -eq 'Button' -and ($L_Minimize -contains $b.n)) {
       $header = ''; if ($i -gt 0 -and $nodes[$i - 1].t -eq 'Text') { $header = $nodes[$i - 1].n }
       $q = ''; $opts = @(); $j = $i + 1
       while ($j -lt $nodes.Count -and $nodes[$j].d -ge $b.d) {
         $x = $nodes[$j]
         if ($x.d -eq $b.d -and $x.t -eq 'Text' -and $opts.Count -eq 0) { $q = $q + $x.n }
         elseif ($x.d -eq $b.d -and $x.t -eq 'Button') {
-          if ($x.n -match '^(输入其他回答|开始语音输入|跳过)') { if ($x.n -like '跳过*') { break } else { $j++; continue } }
+          if ((AnyPrefix $x.n $L_Custom) -or (AnyPrefix $x.n $L_Voice) -or (AnyPrefix $x.n $L_Skip)) { if (AnyPrefix $x.n $L_Skip) { break } else { $j++; continue } }
           $texts = @(); $k = $j + 1
           while ($k -lt $nodes.Count -and $nodes[$k].d -gt $b.d) { if ($nodes[$k].t -eq 'Text') { $texts += $nodes[$k].n }; $k++ }
           $label = if ($texts.Count) { $texts[0] } else { $x.n }
@@ -88,14 +97,14 @@ function Scan {
   # ② 命令 / 权限确认卡：以“拒绝”+“允许…”按钮为锚。缓存树里直接取祖先链上的文本，不再向上逐层实时 Flat。
   for ($i = 0; $i -lt $nodes.Count; $i++) {
     $d = $nodes[$i]
-    if ($d.t -eq 'Button' -and $d.n -match '^拒绝') {
-      $allow = $null; for ($k = $i + 1; $k -lt [Math]::Min($nodes.Count, $i + 14); $k++) { if ($nodes[$k].t -eq 'Button' -and $nodes[$k].n -match '^允许') { $allow = $nodes[$k]; break } }
+    if ($d.t -eq 'Button' -and (AnyPrefix $d.n $L_Deny)) {
+      $allow = $null; for ($k = $i + 1; $k -lt [Math]::Min($nodes.Count, $i + 14); $k++) { if ($nodes[$k].t -eq 'Button' -and (AnyPrefix $nodes[$k].n $L_AllowOnce)) { $allow = $nodes[$k]; break } }
       if (-not $allow) { continue }
       # 从锚点向上收集同层及上层的文本（缓存树按 d 深度排列，往前找最近的上层文本即可）
       $texts = @(); $prev = ''
       for ($k = $i; $k -ge [Math]::Max(0, $i - 120); $k--) {
         $x = $nodes[$k]
-        if ($x.t -eq 'Text' -and $x.n -and $x.n -ne $prev -and $x.n -notmatch '^(拒绝|允许一次|允许|Esc|Enter)$') { $texts = @($x.n) + $texts; $prev = $x.n }
+        if ($x.t -eq 'Text' -and $x.n -and $x.n -ne $prev -and -not (IsButtonWord $x.n)) { $texts = @($x.n) + $texts; $prev = $x.n }
         if ($texts.Count -ge 6) { break }
       }
       if ($texts.Count -ge 2) {
@@ -121,8 +130,8 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
       $nodes = $r.nodes; $target = $null
       foreach ($n in $nodes) {
         if ($n.t -ne 'Button') { continue }
-        if ($cmd.target -eq 'allow' -and $n.n -match '^允许一次') { $target = $n; break }
-        if ($cmd.target -eq 'deny' -and $n.n -match '^拒绝') { $target = $n; break }
+        if ($cmd.target -eq 'allow' -and (AnyPrefix $n.n $L_AllowOnce)) { $target = $n; break }
+        if ($cmd.target -eq 'deny' -and (AnyPrefix $n.n $L_Deny)) { $target = $n; break }
         if ($cmd.target -eq 'option' -and $n.n.StartsWith([string]$cmd.label)) { $target = $n; break }
         if ($cmd.target -eq 'submit' -and $n.n -match '^(提交|确认|下一步|发送)$') { $target = $n; break }
       }

@@ -178,6 +178,7 @@ function applyI18n() {
 // ---------- 启动 ----------
 async function refresh() { cfg = await window.pet.getConfig(); LANG = resolveLang(cfg.language || navigator.language); applyI18n(); renderStatus(); }
 window.pet.on('state:changed', refresh);
+window.pet.on('config:changed', refresh);   // 切换语言后立即生效
 (async function init() {
   await refresh();
   try { $('#avatar').src = URL.createObjectURL(new Blob([window.pet.asset((cfg.outfit || 'default') + '/idle.png')], { type: 'image/png' })); } catch {}
