@@ -692,7 +692,7 @@ function updCardPos() {
 }
 function drawUpdateCard(info) {
   const old = document.getElementById('upd-card'); if (old) old.remove();
-  const card = mk('div', ''); card.id = 'upd-card';
+  const card = mk('div', ''); card.id = 'upd-card'; card.classList.add('ui');   // ui：让按钮可以被点击（否则鼠标会穿透）
   card.style.cssText = 'position:absolute;z-index:9999;display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-radius:12px;background:rgba(40,44,74,.92);color:#fff;font-size:13px;width:230px;box-shadow:0 4px 16px rgba(0,0,0,.35);left:50%;transform:translateX(-50%);';
   const t = mk('div', '', tt(`桌宠有新版本 v${info.latest}（当前 v${info.current}）`, `A new pet version v${info.latest} is available (current v${info.current})`));
   t.style.cssText = 'font-weight:600;';
@@ -701,11 +701,16 @@ function drawUpdateCard(info) {
   const barWrap = mk('div', ''); barWrap.style.cssText = 'height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden;';
   const bar = mk('div', ''); bar.id = 'upd-bar'; bar.style.cssText = 'height:100%;width:0%;background:#4f7cff;transition:width .3s;';
   barWrap.appendChild(bar); card.appendChild(barWrap);
-  const stTxt = mk('div', '', tt('正在下载…', 'Downloading…')); stTxt.id = 'upd-st'; stTxt.style.cssText = 'font-size:11px;opacity:.85;';
+  const stTxt = mk('div', '', info.downloaded ? tt('下载完成，是否现在安装？', 'Download complete. Install now?') : tt('有新版本可以下载了', 'A new version is ready to download')); stTxt.id = 'upd-st'; stTxt.style.cssText = 'font-size:11px;opacity:.85;';
   card.appendChild(stTxt);
   const row = mk('div', ''); row.style.cssText = 'display:flex;gap:8px;';
   const mkBtn = (label, bg, cb) => { const b = mk('button', '', label); b.style.cssText = `flex:1;padding:4px 8px;border:0;border-radius:8px;background:${bg};color:#fff;font-size:12px;cursor:pointer;`; b.onclick = cb; return b; };
-  const goBtn = mkBtn(tt('去下载', 'Download'), '#4f7cff', () => { window.pet.updateOpen(info.url); card.remove(); });
+  // 下载：直接在桌宠里下载安装包（不再打开浏览器）；下载完成后按钮变成“安装”
+  const goBtn = mkBtn(tt('下载', 'Download'), '#4f7cff', async () => {
+    goBtn.disabled = true; goBtn.textContent = tt('下载中…', 'Downloading…');
+    const r = await window.pet.updateDownload().catch(() => null);
+    if (r && r.error) { goBtn.disabled = false; goBtn.textContent = tt('重试下载', 'Retry'); }
+  });
   goBtn.id = 'upd-go';
   row.appendChild(goBtn);
   row.appendChild(mkBtn(tt('跳过', 'Skip'), 'rgba(255,255,255,.18)', () => { window.pet.updateSkip(info.latest); card.remove(); }));
@@ -713,6 +718,8 @@ function drawUpdateCard(info) {
   const close = mk('div', '✕'); close.style.cssText = 'position:absolute;top:2px;right:6px;cursor:pointer;opacity:.6;font-size:11px;'; close.onclick = () => card.remove(); card.appendChild(close);
   document.body.appendChild(card);
   updCardPos();
+  // 下载已完成时重新打开卡片（主进程会先推进度再推“已下载”），直接显示“是否现在安装”
+  if (info.downloaded) updProgress({ downloaded: true, pct: 100 });
   setTimeout(() => { if (card.isConnected) card.remove(); }, 60000);
 }
 function updProgress(st) {
@@ -730,7 +737,7 @@ function updProgress(st) {
     const q = document.getElementById('upd-st'); if (q) q.textContent = tt('下载完成，是否现在安装？', 'Download complete. Install now?');
     const go = document.getElementById('upd-go');
     if (go) {
-      go.textContent = tt('安装', 'Install'); go.style.background = '#38b03a';
+      go.disabled = false; go.textContent = tt('安装', 'Install'); go.style.background = '#38b03a';
       go.onclick = async () => { go.textContent = tt('正在打开安装程序…', 'Opening installer…'); await window.pet.updateInstall(); };
       const row = go.parentElement;
       if (row && !row.querySelector('.upd-later')) {

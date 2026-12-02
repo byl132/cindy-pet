@@ -221,7 +221,11 @@ const PET = {
    "下载完成，是否现在安装？": "下载完成，是否现在安装？",
    "安装": "安装",
    "正在打开安装程序…": "正在打开安装程序…",
-   "稍后": "稍后"
+   "稍后": "稍后",
+   "下载": "下载",
+   "下载中…": "下载中…",
+   "重试下载": "重试下载",
+   "有新版本可以下载了": "有新版本可以下载了"
   }
  },
  "en": {
@@ -443,7 +447,11 @@ const PET = {
    "下载完成，是否现在安装？": "Download complete. Install now?",
    "安装": "Install",
    "正在打开安装程序…": "Opening installer…",
-   "稍后": "Later"
+   "稍后": "Later",
+   "下载": "Download",
+   "下载中…": "Downloading…",
+   "重试下载": "Retry",
+   "有新版本可以下载了": "A new version is ready to download"
   }
  },
  "zh-TW": {
@@ -665,7 +673,11 @@ const PET = {
    "下载完成，是否现在安装？": "下載完成，是否現在安裝？",
    "安装": "安裝",
    "正在打开安装程序…": "正在開啟安裝程式…",
-   "稍后": "稍後"
+   "稍后": "稍後",
+   "下载": "下載",
+   "下载中…": "下載中…",
+   "重试下载": "重試下載",
+   "有新版本可以下载了": "有新版本可以下載了"
   }
  },
  "ja": {
@@ -887,7 +899,11 @@ const PET = {
    "下载完成，是否现在安装？": "ダウンロード完了。今すぐインストールしますか？",
    "安装": "インストール",
    "正在打开安装程序…": "インストーラーを開いています…",
-   "稍后": "あとで"
+   "稍后": "あとで",
+   "下载": "ダウンロード",
+   "下载中…": "ダウンロード中…",
+   "重试下载": "再試行",
+   "有新版本可以下载了": "新しいバージョンをダウンロードできます"
   }
  },
  "ko": {
@@ -1109,7 +1125,11 @@ const PET = {
    "下载完成，是否现在安装？": "다운로드가 완료됐어요. 지금 설치할까요?",
    "安装": "설치",
    "正在打开安装程序…": "설치 프로그램을 여는 중…",
-   "稍后": "나중에"
+   "稍后": "나중에",
+   "下载": "다운로드",
+   "下载中…": "다운로드 중…",
+   "重试下载": "다시 시도",
+   "有新版本可以下载了": "새 버전을 내려받을 수 있어요"
   }
  },
  "es": {
@@ -1331,7 +1351,11 @@ const PET = {
    "下载完成，是否现在安装？": "¡Descarga completa! ¿Instalar ahora?",
    "安装": "Instalar",
    "正在打开安装程序…": "Abriendo el instalador…",
-   "稍后": "Más tarde"
+   "稍后": "Más tarde",
+   "下载": "Descargar",
+   "下载中…": "Descargando…",
+   "重试下载": "Reintentar",
+   "有新版本可以下载了": "Hay una nueva versión para descargar"
   }
  },
  "fr": {
@@ -1553,7 +1577,11 @@ const PET = {
    "下载完成，是否现在安装？": "Téléchargement terminé. Installer maintenant ?",
    "安装": "Installer",
    "正在打开安装程序…": "Ouverture de l'installeur…",
-   "稍后": "Plus tard"
+   "稍后": "Plus tard",
+   "下载": "Télécharger",
+   "下载中…": "Téléchargement…",
+   "重试下载": "Réessayer",
+   "有新版本可以下载了": "Une nouvelle version est prête à être téléchargée"
   }
  },
  "de": {
@@ -1775,7 +1803,11 @@ const PET = {
    "下载完成，是否现在安装？": "Download abgeschlossen. Jetzt installieren?",
    "安装": "Installieren",
    "正在打开安装程序…": "Installationsprogramm wird geöffnet…",
-   "稍后": "Später"
+   "稍后": "Später",
+   "下载": "Herunterladen",
+   "下载中…": "Wird heruntergeladen…",
+   "重试下载": "Erneut versuchen",
+   "有新版本可以下载了": "Eine neue Version steht zum Download bereit"
   }
  },
  "pt-PT": {
@@ -1997,7 +2029,11 @@ const PET = {
    "下载完成，是否现在安装？": "Transferência concluída. Instalar agora?",
    "安装": "Instalar",
    "正在打开安装程序…": "A abrir o instalador…",
-   "稍后": "Mais tarde"
+   "稍后": "Mais tarde",
+   "下载": "Transferir",
+   "下载中…": "A transferir…",
+   "重试下载": "Tentar novamente",
+   "有新版本可以下载了": "Está disponível uma nova versão para transferir"
   }
  },
  "pt-BR": {
@@ -2219,7 +2255,11 @@ const PET = {
    "下载完成，是否现在安装？": "Download concluído. Instalar agora?",
    "安装": "Instalar",
    "正在打开安装程序…": "Abrindo o instalador…",
-   "稍后": "Depois"
+   "稍后": "Depois",
+   "下载": "Baixar",
+   "下载中…": "Baixando…",
+   "重试下载": "Tentar novamente",
+   "有新版本可以下载了": "Há uma nova versão para baixar"
   }
  }
 };

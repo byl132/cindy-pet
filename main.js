@@ -60,7 +60,7 @@ async function checkUpdate(manual) {
   if (updateBusy) return { busy: true };
   updateBusy = true;
   try {
-    const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
+    const r = await fetch(process.env.CINDY_UPDATE_API || `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
       headers: { 'User-Agent': 'cindy-desktop-pet', Accept: 'application/vnd.github+json' },
       signal: AbortSignal.timeout(10000)
     });
@@ -130,8 +130,10 @@ async function downloadUpdate(info) {
   let lastErr = null;
   for (let attempt = 1; attempt <= DL_MAX_RETRIES; attempt++) {
     try {
-      const startPos = fs.existsSync(dst) ? fs.statSync(dst).size : 0;
-      if (asset.size && startPos >= asset.size) { // 上次已下完
+      let startPos = fs.existsSync(dst) ? fs.statSync(dst).size : 0;
+      // 大小必须和安装包完全一致才算下完；比它大说明文件已损坏，删掉重下
+      if (asset.size && startPos > asset.size) { try { fs.unlinkSync(dst); } catch {} startPos = 0; }
+      if (asset.size && startPos === asset.size) { // 上次已下完
         dlState.downloading = false; dlState.downloaded = true; dlState.pct = 100;
         break;
       }
@@ -142,9 +144,12 @@ async function downloadUpdate(info) {
         signal: dlAbort.signal
       });
       if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
+      // 服务器没有按 Range 返回（200 = 整个文件）：不能接在旧文件后面，只能从头写
+      if (startPos && r.status === 200) startPos = 0;
       const total = +(r.headers.get('content-range') || '').split('/')[1] || +(r.headers.get('content-length') || 0) + startPos || asset.size || 0;
       let got = startPos;
-      const out = fs.createWriteStream(dst, { flags: 'a' });   // 追加写：断点续传
+      const out = fs.createWriteStream(dst, { flags: startPos ? 'a' : 'w' });   // 追加写：断点续传；从头下载则覆盖旧文件
+
       const reader = r.body.getReader();
       let stallTimer = setTimeout(() => dlAbort.abort(), 60000);   // 60 秒无进度才断开重试
       dlState.total = total;
@@ -193,8 +198,7 @@ function installUpdate() {
   try {
     if (process.platform === 'win32') {
       // 打开安装向导（不静默安装）：用户在安装页面里确认后再装；桌宠随后退出，避免文件被占用
-      shell.openPath(dlState.file);
-      setTimeout(() => { quitting = true; app.quit(); }, 1500);
+      shell.openPath(dlState.file).then((e) => plog('[update] 打开安装包', e || 'ok'));
       return { installing: true };
     }
     if (process.platform === 'darwin') { shell.openPath(dlState.file); return { opened: true }; }   // dmg 手动装
