@@ -1,0 +1,99 @@
+name: build-packages-v0.8.6
+on:
+  push:
+    branches:
+      - build-packages-v0.8.6
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assemble current source
+        shell: pwsh
+        run: |
+          $parts = Get-ChildItem -File -Filter 'build-source-*.part' | Sort-Object Name
+          if ($parts.Count -lt 1) { throw 'No build source parts found.' }
+          $zip = [IO.File]::Create('source.zip')
+          try {
+            foreach ($part in $parts) {
+              $stream = [IO.File]::OpenRead($part.FullName)
+              try { $stream.CopyTo($zip) } finally { $stream.Dispose() }
+            }
+          } finally { $zip.Dispose() }
+          Expand-Archive -LiteralPath source.zip -DestinationPath source
+      - run: npm ci
+        working-directory: source
+      - run: npx electron-builder --win nsis --x64 --publish never
+        working-directory: source
+      - name: Stage installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $installer = Get-ChildItem -LiteralPath source/dist -File -Filter '*Setup*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Windows installer not found.' }
+          Copy-Item -LiteralPath $installer.FullName -Destination 'out/Cindy-Pet-Setup-win-x64.exe'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cindy-pet-0.8.6-windows-x64
+          path: out/Cindy-Pet-Setup-win-x64.exe
+          retention-days: 7
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assemble current source
+        run: |
+          cat build-source-*.part > source.zip
+          mkdir source
+          unzip -q source.zip -d source
+      - run: npm ci
+        working-directory: source
+      - run: bash scripts/build-mac.sh
+        working-directory: source
+      - name: Stage packages
+        run: |
+          mkdir -p out
+          cp source/dist/*.dmg out/Cindy-Pet-mac-universal.dmg
+          cp source/dist/*.zip out/Cindy-Pet-mac-universal.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cindy-pet-0.8.6-macos-universal
+          path: out/*
+          compression-level: 0
+          retention-days: 7
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Assemble current source
+        run: |
+          cat build-source-*.part > source.zip
+          mkdir source
+          unzip -q source.zip -d source
+      - run: npm ci
+        working-directory: source
+      - run: npx electron-builder --linux AppImage deb --x64 --publish never
+        working-directory: source
+      - name: Stage packages
+        run: |
+          mkdir -p out
+          cp source/dist/*.AppImage out/Cindy-Pet-linux-x86_64.AppImage
+          cp source/dist/*.deb out/Cindy-Pet-linux-amd64.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cindy-pet-0.8.6-linux-x64
+          path: out/*
+          compression-level: 0
+          retention-days: 7
