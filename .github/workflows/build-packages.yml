@@ -84,6 +84,9 @@ jobs:
           unzip -q source.zip -d source
       - run: npm ci
         working-directory: source
+      - name: Set homepage metadata for Debian package
+        run: npm pkg set homepage=https://github.com/byl132/cindy-pet
+        working-directory: source
       - run: npx electron-builder --linux AppImage deb --x64 --publish never
         working-directory: source
       - name: Stage packages
