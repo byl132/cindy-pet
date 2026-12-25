@@ -2,6 +2,7 @@ const { app, net, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, sessi
 const uiCards = require('./ui-cards.js');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const http = require('http');
 const { execFile } = require('child_process');
 
@@ -51,6 +52,7 @@ const DEFAULT_CONFIG = {
 // ---------- 检查更新（GitHub Releases）：托盘手动检查 + 启动后自动检查，有新版时桌宠播报 + 系统通知 ----------
 const UPDATE_REPO = 'byl132/cindy-pet';
 let updateBusy = false, lastUpdateInfo = null;
+function normalizeUpdateVersion(value) { return String(value || '').trim().replace(/^v/i, ''); }
 function cmpVer(a, b) {
   const pa = String(a || '').replace(/^v/i, '').split('.').map(Number), pb = String(b || '').replace(/^v/i, '').split('.').map(Number);
   for (let i = 0; i < 3; i++) { const x = pa[i] || 0, y = pb[i] || 0; if (x !== y) return x > y ? 1 : -1; }
@@ -82,16 +84,16 @@ async function checkUpdate(manual) {
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rel = await r.json();
-    const remote = String(rel.tag_name || '').replace(/^v/i, '');
+    const remote = normalizeUpdateVersion(rel.tag_name);
     const local = app.getVersion();
     const newer = cmpVer(remote, local) > 0;
     const info = { current: local, latest: remote, newer, url: rel.html_url, notes: String(rel.body || '').slice(0, 600), manual: !!manual,
-      assets: (rel.assets || []).map((a) => ({ name: a.name, size: a.size, browser_download_url: a.browser_download_url })) };
+      assets: (rel.assets || []).map((a) => ({ name: a.name, size: a.size, digest: a.digest || '', browser_download_url: a.browser_download_url })) };
     lastUpdateInfo = info;
     if (newer) {
       plog('[update] 有新版本', local, '->', remote);
       // 桌宠播报 + 显示按钮；用户点“本次跳过”的版本不再自动提醒（手动检查仍然提醒）
-      if (manual || cfg.updateSkip !== remote) {
+      if (manual || normalizeUpdateVersion(cfg.updateSkip) !== remote) {
         toPet('pet:say', { text: `${i18n.t('update_new_pet', { remote })}`, mood: 'happy' });
         toPet('update:available', info);
         showUpdateNotification(info);
@@ -125,26 +127,59 @@ ipcMain.handle('update:check', (_e, manual) => checkUpdate(!!manual));
 ipcMain.handle('update:skip', (_e, ver) => { cfg.updateSkip = String(ver || ''); saveConfig(); });
 ipcMain.handle('update:open', (_e, url) => { try { shell.openExternal(url || (lastUpdateInfo && lastUpdateInfo.url) || `https://github.com/${UPDATE_REPO}/releases/latest`); } catch {} });
 
-// ---------- Installer updates use Electron networking (system proxy), resumable downloads and retries ----------
+// ---------- Installer updates use Electron networking (system proxy), ranged segments and retries ----------
 // Electron net.fetch uses Chromium networking and follows the configured system proxy.
-const DL_CHUNK_SIZE = 1024 * 1024;
-const DL_CHUNK_MAX_ATTEMPTS = 4;
+const DL_CHUNK_SIZE = 256 * 1024;
+const DL_CHUNK_CONCURRENCY = 1;
+const DL_CHUNK_MAX_ATTEMPTS = 5;
 const DL_CHUNK_IDLE_TIMEOUT_MS = 120000;
-const DL_RETRY_DELAY_MS = 2000;
+const DL_RETRY_DELAY_MS = 1500;
 let dlAbort = null, dlState = null;
 function updateInstallerName() {
   return process.platform === 'win32' ? 'Cindy-Pet-Setup-win-x64.exe'
     : process.platform === 'darwin' ? 'Cindy-Pet-mac-universal.dmg'
     : 'Cindy-Pet-linux-x86_64.AppImage';
 }
-async function downloadUpdateChunk(assetUrl, partPath, chunkIndex, start, end, total, onProgress) {
+function sha256File(file) {
+  const fd = fs.openSync(file, 'r');
+  const hash = crypto.createHash('sha256');
+  const buffer = Buffer.allocUnsafe(1024 * 1024);
+  try {
+    let bytes;
+    while ((bytes = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) hash.update(buffer.subarray(0, bytes));
+  } finally { fs.closeSync(fd); }
+  return hash.digest('hex');
+}
+function checkUpdateAbort(signal, message) {
+  if (signal.aborted) throw signal.reason || new Error(message);
+}
+async function downloadUpdateChunk(assetUrl, partPath, chunkIndex, start, end, total, batchSignal, onProgress) {
   const expected = end - start + 1;
+  const temporaryPart = partPath + '.tmp';
   let lastError = 'unknown error';
+  let resumeOffset = 0;
+  try {
+    resumeOffset = fs.statSync(temporaryPart).size;
+    if (resumeOffset > expected) {
+      fs.unlinkSync(temporaryPart);
+      resumeOffset = 0;
+    }
+  } catch {}
+  if (resumeOffset === expected) {
+    fs.renameSync(temporaryPart, partPath);
+    onProgress(expected);
+    plog('[update] segment resumed from cache', chunkIndex + 1, expected);
+    return expected;
+  }
   for (let attempt = 1; attempt <= DL_CHUNK_MAX_ATTEMPTS; attempt++) {
-    if (!dlAbort || dlAbort.signal.aborted) throw new Error('Download cancelled');
+    checkUpdateAbort(dlAbort.signal, 'Download cancelled');
+    checkUpdateAbort(batchSignal, 'Download stopped after another segment failed');
+    const requestStart = start + resumeOffset;
+    const requestExpected = end - requestStart + 1;
     const requestAbort = new AbortController();
-    let idleTimer = null, timedOut = false, reader = null, retryDelay = 0;
-    const abortForCancellation = () => requestAbort.abort(dlAbort.signal.reason);
+    const abortForDownload = () => requestAbort.abort(dlAbort.signal.reason);
+    const abortForBatch = () => requestAbort.abort(batchSignal.reason);
+    let idleTimer = null, timedOut = false, reader = null, partFd = null, retryDelay = 0;
     const armIdleTimer = () => {
       clearTimeout(idleTimer);
       idleTimer = setTimeout(() => {
@@ -152,28 +187,26 @@ async function downloadUpdateChunk(assetUrl, partPath, chunkIndex, start, end, t
         requestAbort.abort(new Error('No data received before segment idle timeout'));
       }, DL_CHUNK_IDLE_TIMEOUT_MS);
     };
-    dlAbort.signal.addEventListener('abort', abortForCancellation, { once: true });
+    dlAbort.signal.addEventListener('abort', abortForDownload, { once: true });
+    batchSignal.addEventListener('abort', abortForBatch, { once: true });
     try {
       armIdleTimer();
-      plog('[update] segment request', chunkIndex + 1, 'attempt', attempt, start, end);
+      onProgress(resumeOffset);
+      plog('[update] segment request', chunkIndex + 1, 'attempt', attempt, start + resumeOffset, end);
       const r = await net.fetch(assetUrl, {
         redirect: 'follow',
-        headers: { Range: 'bytes=' + start + '-' + end },
+        headers: { Range: 'bytes=' + (start + resumeOffset) + '-' + end },
         signal: requestAbort.signal
       });
       if (r.status !== 206) throw new Error('Unexpected HTTP status for range: ' + r.status);
       const contentRange = r.headers.get('content-range') || '';
-      const slashAt = contentRange.indexOf('/');
-      const spaceAt = contentRange.indexOf(' ');
-      const bounds = contentRange.slice(spaceAt + 1, slashAt).split('-');
-      if (!contentRange.toLowerCase().startsWith('bytes ') || slashAt < 0 || bounds.length !== 2 || Number(bounds[0]) !== start || Number(bounds[1]) !== end || Number(contentRange.slice(slashAt + 1)) !== total) {
-        throw new Error('Unexpected Content-Range: ' + contentRange);
-      }
+      const match = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(contentRange);
+      if (!match || Number(match[1]) !== start + resumeOffset || Number(match[2]) !== end || Number(match[3]) !== total) throw new Error('Unexpected Content-Range: ' + contentRange);
       const contentLength = r.headers.get('content-length');
-      if (contentLength && Number(contentLength) !== expected) throw new Error('Unexpected range length: ' + contentLength + ', want ' + expected);
+      if (contentLength && Number(contentLength) !== requestExpected) throw new Error('Unexpected range length: ' + contentLength + ', want ' + requestExpected);
       if (!r.body) throw new Error('Range response has no body');
+      partFd = fs.openSync(temporaryPart, resumeOffset === 0 ? 'w' : 'a');
       reader = r.body.getReader();
-      const buffers = [];
       let received = 0;
       while (true) {
         const result = await reader.read();
@@ -181,26 +214,40 @@ async function downloadUpdateChunk(assetUrl, partPath, chunkIndex, start, end, t
         if (!result.value || !result.value.byteLength) continue;
         const buffer = Buffer.from(result.value);
         received += buffer.length;
-        if (received > expected) throw new Error('Range response exceeded expected length: ' + received + ', want ' + expected);
-        buffers.push(buffer);
-        onProgress(received);
+        if (received > requestExpected) throw new Error('Range response exceeded expected length: ' + received + ', want ' + requestExpected);
+        let written = 0;
+        while (written < buffer.length) {
+          const count = fs.writeSync(partFd, buffer, written, buffer.length - written);
+          if (!count) throw new Error('Could not write downloaded segment data');
+          written += count;
+        }
+        onProgress(resumeOffset + received);
         armIdleTimer();
       }
-      if (received !== expected) throw new Error('Incomplete range: received ' + received + ', want ' + expected);
-      fs.writeFileSync(partPath, Buffer.concat(buffers, received));
-      if (fs.statSync(partPath).size !== expected) throw new Error('Saved segment size mismatch');
+      if (received !== requestExpected) throw new Error('Incomplete range: received ' + received + ', want ' + requestExpected);
+      fs.fsyncSync(partFd);
+      fs.closeSync(partFd);
+      partFd = null;
+      if (fs.statSync(temporaryPart).size !== expected) throw new Error('Saved segment size mismatch');
+      fs.renameSync(temporaryPart, partPath);
       plog('[update] segment saved', chunkIndex + 1, expected);
       return expected;
     } catch (e) {
       lastError = (timedOut ? 'No progress for ' + DL_CHUNK_IDLE_TIMEOUT_MS + ' ms: ' : '') + formatUpdateError(e);
       try { if (reader) reader.cancel().catch(() => {}); } catch {}
-      try { fs.unlinkSync(partPath); } catch {}
-      plog('[update] segment failed', chunkIndex + 1, 'attempt', attempt, lastError);
-      if (dlAbort.signal.aborted) throw e;
+      try { resumeOffset = Math.min(expected, fs.statSync(temporaryPart).size); } catch { resumeOffset = 0; }
+      onProgress(resumeOffset);
+      plog('[update] segment failed', chunkIndex + 1, 'attempt', attempt, lastError, 'resume', resumeOffset, '/', expected);
+      if (dlAbort.signal.aborted || batchSignal.aborted) throw e;
       if (attempt < DL_CHUNK_MAX_ATTEMPTS) retryDelay = Math.min(DL_RETRY_DELAY_MS * (2 ** (attempt - 1)), 12000);
     } finally {
+      if (partFd !== null) {
+        try { fs.fsyncSync(partFd); } catch {}
+        try { fs.closeSync(partFd); } catch {}
+      }
       clearTimeout(idleTimer);
-      dlAbort.signal.removeEventListener('abort', abortForCancellation);
+      dlAbort.signal.removeEventListener('abort', abortForDownload);
+      batchSignal.removeEventListener('abort', abortForBatch);
     }
     if (retryDelay) await new Promise((resolve) => setTimeout(resolve, retryDelay));
   }
@@ -219,11 +266,15 @@ async function downloadUpdate(info) {
   dlState = { ver: info.latest, pct: 0, file: dst, downloaded: false, downloading: true, installing: false, got: 0, total };
   toPet('update:progress', { ...dlState });
   dlAbort = new AbortController();
-  let completedBytes = 0, lastError = null;
+  const expectedDigest = /^sha256:([a-f0-9]{64})$/i.exec(String(asset.digest || ''));
+  let lastError = null;
   let lastReportedPct = -1;
-  const reportProgress = (got) => {
-    dlState.got = Math.max(0, Math.min(total, got));
-    const pct = Math.floor((dlState.got / total) * 100);
+  const chunkCount = Math.ceil(total / DL_CHUNK_SIZE);
+  const chunkBytes = new Array(chunkCount).fill(0);
+  const reportProgress = () => {
+    const got = Math.min(total, chunkBytes.reduce((sum, value) => sum + value, 0));
+    dlState.got = got;
+    const pct = Math.floor((got / total) * 100);
     if (pct !== lastReportedPct) {
       lastReportedPct = pct;
       dlState.pct = pct;
@@ -233,42 +284,71 @@ async function downloadUpdate(info) {
   try {
     fs.mkdirSync(partsDir, { recursive: true });
     try { fs.unlinkSync(assembling); } catch {}
-    const existingSize = fs.existsSync(dst) ? fs.statSync(dst).size : 0;
-    const alreadyDownloaded = existingSize === total;
+    let alreadyDownloaded = fs.existsSync(dst) && fs.statSync(dst).size === total;
+    if (alreadyDownloaded && expectedDigest) {
+      const actual = sha256File(dst);
+      if (actual.toLowerCase() !== expectedDigest[1].toLowerCase()) {
+        plog('[update] existing installer SHA-256 mismatch', actual, expectedDigest[1]);
+        fs.unlinkSync(dst);
+        alreadyDownloaded = false;
+      }
+    }
     if (alreadyDownloaded) {
-      completedBytes = total;
-      reportProgress(total);
+      chunkBytes[chunkCount - 1] = total;
+      reportProgress();
       try { fs.rmSync(partsDir, { recursive: true, force: true }); } catch {}
     } else {
+      const existingSize = fs.existsSync(dst) ? fs.statSync(dst).size : 0;
       if (existingSize > 0) {
         fs.unlinkSync(dst);
         plog('[update] removed legacy partial installer', existingSize);
       }
-      const chunkCount = Math.ceil(total / DL_CHUNK_SIZE);
+      const pending = [];
       for (let index = 0; index < chunkCount; index++) {
-        if (dlAbort.signal.aborted) throw new Error('Download cancelled');
         const start = index * DL_CHUNK_SIZE;
         const end = Math.min(total - 1, start + DL_CHUNK_SIZE - 1);
         const expected = end - start + 1;
         const partPath = path.join(partsDir, String(index).padStart(5, '0') + '.part');
-        if (fs.existsSync(partPath)) {
-          if (fs.statSync(partPath).size === expected) {
-            completedBytes += expected;
-            reportProgress(completedBytes);
-            continue;
-          }
-          fs.unlinkSync(partPath);
+        if (fs.existsSync(partPath) && fs.statSync(partPath).size === expected) {
+          chunkBytes[index] = expected;
+        } else {
+          try { fs.unlinkSync(partPath); } catch {}
+          try { fs.unlinkSync(partPath + '.tmp'); } catch {}
+          pending.push({ index, start, end, partPath, expected });
         }
-        plog('[update] downloading segment', index + 1, 'of', chunkCount, start, end);
-        await downloadUpdateChunk(asset.browser_download_url, partPath, index, start, end, total, (received) => reportProgress(completedBytes + received));
-        completedBytes += expected;
-        reportProgress(completedBytes);
       }
-      if (dlAbort.signal.aborted) throw new Error('Download cancelled');
+      reportProgress();
+      let nextPending = 0;
+      const segmentErrors = [];
+      const batchAbort = new AbortController();
+      const worker = async () => {
+        while (!dlAbort.signal.aborted) {
+          const item = pending[nextPending++];
+          if (!item) return;
+          try {
+            await downloadUpdateChunk(asset.browser_download_url, item.partPath, item.index, item.start, item.end, total, batchAbort.signal, (received) => {
+              chunkBytes[item.index] = received;
+              reportProgress();
+            });
+            chunkBytes[item.index] = item.expected;
+            reportProgress();
+          } catch (e) {
+            try { chunkBytes[item.index] = Math.min(item.expected, fs.statSync(item.partPath + '.tmp').size); } catch { chunkBytes[item.index] = 0; }
+            reportProgress();
+            if (!dlAbort.signal.aborted) {
+              segmentErrors.push({ index: item.index, error: e });
+              plog('[update] segment deferred after retries', item.index + 1, formatUpdateError(e));
+            }
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(DL_CHUNK_CONCURRENCY, pending.length) }, () => worker()));
+      if (dlAbort.signal.aborted) throw dlAbort.signal.reason || new Error('Download cancelled');
+      if (segmentErrors.length) throw new Error('Failed to download ' + segmentErrors.length + ' segment(s); first failure: ' + formatUpdateError(segmentErrors[0].error));
+
       const outputFd = fs.openSync(assembling, 'w');
       let offset = 0;
       try {
-        const chunkCount = Math.ceil(total / DL_CHUNK_SIZE);
         for (let index = 0; index < chunkCount; index++) {
           const start = index * DL_CHUNK_SIZE;
           const end = Math.min(total - 1, start + DL_CHUNK_SIZE - 1);
@@ -285,10 +365,13 @@ async function downloadUpdate(info) {
           offset += buffer.length;
         }
         fs.fsyncSync(outputFd);
-      } finally {
-        fs.closeSync(outputFd);
-      }
+      } finally { fs.closeSync(outputFd); }
       if (fs.statSync(assembling).size !== total) throw new Error('Assembled installer size mismatch');
+      if (expectedDigest) {
+        const actual = sha256File(assembling);
+        if (actual.toLowerCase() !== expectedDigest[1].toLowerCase()) throw new Error('Installer SHA-256 mismatch: got ' + actual + ', want ' + expectedDigest[1]);
+        plog('[update] installer SHA-256 verified', actual);
+      }
       fs.renameSync(assembling, dst);
       try { fs.rmSync(partsDir, { recursive: true, force: true }); } catch (e) { plog('[update] segment cache cleanup failed', formatUpdateError(e)); }
     }
@@ -311,7 +394,6 @@ async function downloadUpdate(info) {
     return { ...dlState, error: err, lastError };
   }
 }
-
 ipcMain.handle('update:download', () => { if (!lastUpdateInfo || !lastUpdateInfo.newer) return { error: i18n.t('没有可用的新版本') }; return downloadUpdate(lastUpdateInfo); });
 ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('update:dlstate', () => dlState ? { ...dlState } : null);
