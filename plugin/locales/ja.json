@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "ペットの衣装を変えます。",
       "parameters": {
-        "/properties/outfit": {"description": "default 既定のニット、hoodie 猫耳パーカー、gothic ゴシックロリータ、pajama 星柄パジャマ"}
+        "/properties/outfit": {"description": "default 既定のニット、hoodie 猫耳パーカー、gothic ゴシックロリータ、pajama 星柄パジャマ、christmas クリスマスのベルベット衣装"}
       }
     },
     "pet_action": {
-      "description": "ペットに動作をさせます（座る、伸び、黒猫を抱く、うつ伏せで寝る、歓声、ホットドリンク）。既定では Cindy のページとデスクトップ版の両方で行います。",
+      "description": "ペットに動作をさせます（座る、伸びをする、黒猫を抱く、うつ伏せで寝る、歓声を上げる、温かい飲み物を飲む、クリスマスツリーを飾る、またはサンタのそりに乗る）。そりにはクリスマス衣装が必要です。既定では Cindy のページとデスクトップ版の両方で行います。",
       "parameters": {
         "/properties/name": {"description": "sit 座る、stretch 伸び、hug 黒猫を抱く、lie うつ伏せで寝る、cheer 歓声、drink ホットドリンク、music イヤホンで音楽を聴く、video タブレットで動画を見る"},
         "/properties/target": {"description": "both 両方（既定）、view Cindy のページのみ、desktop デスクトップ版のみ"}

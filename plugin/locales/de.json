@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "Wechselt das Outfit des Pets.",
       "parameters": {
-        "/properties/outfit": {"description": "default (Strickpullover), hoodie (Kapuzenpulli mit Katzenohren), gothic (Gothic Lolita), pajama (Sternen-Schlafanzug)"}
+        "/properties/outfit": {"description": "default (Strickpullover), hoodie (Kapuzenpulli mit Katzenohren), gothic (Gothic Lolita), pajama (Sternen-Schlafanzug), christmas (Weihnachtsoutfit aus Samt)"}
       }
     },
     "pet_action": {
-      "description": "Lässt das Pet eine Aktion ausführen (sitzen, sich strecken, die schwarze Katze umarmen, zum Schlafen hinlegen, jubeln, heißes Getränk). Standardmäßig auf der Cindy-Seite und dem Desktop-Pet.",
+      "description": "Lässt das Pet eine Aktion ausführen (sitzen, sich strecken, die schwarze Katze umarmen, sich zum Schlafen hinlegen, jubeln, ein heißes Getränk trinken, den Weihnachtsbaum schmücken oder mit dem Schlitten des Weihnachtsmanns fahren). Für die Schlittenfahrt ist das Weihnachtsoutfit nötig. Standardmäßig auf der Cindy-Seite und dem Desktop-Pet.",
       "parameters": {
         "/properties/name": {"description": "sit (sitzen), stretch (sich strecken), hug (schwarze Katze umarmen), lie (zum Schlafen hinlegen), cheer (jubeln), drink (heißes Getränk), music (Kopfhörer, Musik hören), video (Tablet, Video schauen)"},
         "/properties/target": {"description": "both (beides, Standard), view (nur Cindy-Seite), desktop (nur Desktop-Pet)"}

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>桌宠</title>
+  <link rel="stylesheet" href="./composer-pet.css">
+</head>
+<body>
+  <div id="pet" role="img" aria-label="桌宠" hidden>
+    <img id="sprite" alt="" draggable="false">
+  </div>
+  <p id="message" role="status" aria-live="polite" hidden></p>
+  <script type="module">
+    const state = { layout: null, latest: null, origin: '', listeners: new Set() };
+    const statusValue = value => typeof value === 'string'
+      ? value
+      : value && typeof value.state === 'string' ? value.state : undefined;
+    const accepted = new Set([
+      'layout', 'activity', 'status', 'typing', 'typingend', 'tap', 'doubletap', 'enter',
+      'exit', 'leave', 'cancel', 'dragstart', 'drag', 'drop', 'land', 'down', 'up', 'contextmenu'
+    ]);
+    function receiveComposerEvent(event) {
+      if (event.source !== window.parent) return;
+      const data = event.data;
+      if (!data || data.type !== 'cindy:composer-pet' || data.version !== 1 ||
+          !data.event || typeof data.event.kind !== 'string' || !accepted.has(data.event.kind)) return;
+      state.origin = event.origin;
+      const raw = data.event;
+      const clean = { kind: raw.kind };
+      for (const key of ['left', 'lift', 'minLift', 'maxLift', 'maxLeft', 'minDragLeft', 'maxDragLeft', 'x', 'y']) {
+        if (Number.isFinite(raw[key])) clean[key] = raw[key];
+      }
+      if (raw.kind === 'layout') {
+        if (Number.isFinite(raw.width)) clean.width = raw.width;
+        if (Number.isFinite(raw.height)) clean.height = raw.height;
+        if (Number.isFinite(raw.overhang)) clean.overhang = raw.overhang;
+        if (typeof raw.reducedMotion === 'boolean') clean.reducedMotion = raw.reducedMotion;
+        clean.activity = statusValue(raw.activity);
+        clean.status = statusValue(raw.status);
+        state.layout = clean;
+      } else if (raw.kind === 'activity') {
+        clean.state = statusValue(raw);
+      } else if (raw.kind === 'status') {
+        clean.state = statusValue(raw.status) || statusValue(raw);
+      }
+      state.latest = clean;
+      for (const listener of state.listeners) listener(clean);
+    }
+    state.subscribe = listener => {
+      state.listeners.add(listener);
+      if (state.latest) listener(state.latest);
+      return () => state.listeners.delete(listener);
+    };
+    window.addEventListener('message', receiveComposerEvent);
+    window.__qpetComposerPet = state;
+
+    let teardown = () => {};
+    const message = document.querySelector('#message');
+    const showMessage = text => {
+      message.textContent = text;
+      message.hidden = false;
+    };
+    const sdk = await import('@modelcontextprotocol/ext-apps').catch(() => null);
+    if (!sdk || typeof sdk.App !== 'function') {
+      showMessage('请升级 Cindy 后重新打开桌宠。');
+    } else {
+      const app = new sdk.App({ name: 'QPet Composer Pet', version: '1.0.0' }, {});
+      app.onteardown = async () => { teardown(); return {}; };
+      try {
+        await app.connect(undefined, { timeout: 10_000, maxTotalTimeout: 10_000 });
+        const assetsSupported = !!app.getHostCapabilities()?.experimental?.['cindy/package-assets'];
+        if (!assetsSupported) {
+          showMessage('请升级 Cindy 后重新打开桌宠。');
+        } else {
+          state.callServerTool = (name, arguments_, options) => app.callServerTool({ name, arguments: arguments_ }, options);
+          const module = await import('./composer-pet.js');
+          teardown = module.start(state);
+        }
+      } catch {
+        showMessage('桌宠加载失败，请重新打开。');
+      }
+    }
+  </script>
+</body>
+</html>

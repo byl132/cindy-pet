@@ -2431,6 +2431,8 @@ const EXTRA = {
   "猫耳帽卫衣": "猫耳帽卫衣",
   "哥特洛丽塔": "哥特洛丽塔",
   "星星睡衣": "星星睡衣",
+  "圣诞红绒装": "圣诞红绒装",
+  "装点圣诞树": "装点圣诞树",
   "坐下": "坐下",
   "伸懒腰": "伸懒腰",
   "抱抱黑猫": "抱抱黑猫",
@@ -2438,7 +2440,8 @@ const EXTRA = {
   "欢呼": "欢呼",
   "喝热饮": "喝热饮",
   "听音乐": "听音乐",
-  "看视频": "看视频"
+  "看视频": "看视频",
+  "坐雪橇": "坐雪橇"
  },
  "en": {
   "默认·嘴硬心软": "Default · Tough but tender",
@@ -2448,6 +2451,8 @@ const EXTRA = {
   "猫耳帽卫衣": "Cat-ear hoodie",
   "哥特洛丽塔": "Gothic lolita",
   "星星睡衣": "Star pajamas",
+  "圣诞红绒装": "Christmas velvet outfit",
+  "装点圣诞树": "Decorate the Christmas tree",
   "坐下": "Sit",
   "伸懒腰": "Stretch",
   "抱抱黑猫": "Hug the black cat",
@@ -2455,7 +2460,8 @@ const EXTRA = {
   "欢呼": "Cheer",
   "喝热饮": "Hot drink",
   "听音乐": "Listen to music",
-  "看视频": "Watch a video"
+  "看视频": "Watch a video",
+  "坐雪橇": "Ride Santa's sleigh"
  },
  "zh-TW": {
   "默认·嘴硬心软": "預設·嘴硬心軟",
@@ -2465,6 +2471,8 @@ const EXTRA = {
   "猫耳帽卫衣": "貓耳帽衛衣",
   "哥特洛丽塔": "哥德蘿莉塔",
   "星星睡衣": "星星睡衣",
+  "圣诞红绒装": "聖誕紅絨裝",
+  "装点圣诞树": "裝點聖誕樹",
   "坐下": "坐下",
   "伸懒腰": "伸懶腰",
   "抱抱黑猫": "抱抱黑貓",
@@ -2472,7 +2480,8 @@ const EXTRA = {
   "欢呼": "歡呼",
   "喝热饮": "喝熱飲",
   "听音乐": "聽音樂",
-  "看视频": "看影片"
+  "看视频": "看影片",
+  "坐雪橇": "坐聖誕雪橇"
  },
  "ja": {
   "默认·嘴硬心软": "標準・素直じゃないけど優しい",
@@ -2482,6 +2491,8 @@ const EXTRA = {
   "猫耳帽卫衣": "猫耳パーカー",
   "哥特洛丽塔": "ゴシックロリータ",
   "星星睡衣": "星柄パジャマ",
+  "圣诞红绒装": "クリスマスベルベット衣装",
+  "装点圣诞树": "クリスマスツリーを飾る",
   "坐下": "座る",
   "伸懒腰": "伸びをする",
   "抱抱黑猫": "黒猫を抱っこ",
@@ -2489,7 +2500,8 @@ const EXTRA = {
   "欢呼": "歓声",
   "喝热饮": "ホットドリンク",
   "听音乐": "音楽を聴く",
-  "看视频": "動画を見る"
+  "看视频": "動画を見る",
+  "坐雪橇": "サンタのそりに乗る"
  },
  "ko": {
   "默认·嘴硬心软": "기본 · 츤데레",
@@ -2499,6 +2511,8 @@ const EXTRA = {
   "猫耳帽卫衣": "고양이 귀 후드티",
   "哥特洛丽塔": "고딕 롤리타",
   "星星睡衣": "별 무늬 잠옷",
+  "圣诞红绒装": "크리스마스 벨벳 의상",
+  "装点圣诞树": "크리스마스트리 꾸미기",
   "坐下": "앉기",
   "伸懒腰": "기지개 켜기",
   "抱抱黑猫": "검은 고양이 안기",
@@ -2506,7 +2520,8 @@ const EXTRA = {
   "欢呼": "환호",
   "喝热饮": "따뜻한 음료 마시기",
   "听音乐": "음악 듣기",
-  "看视频": "동영상 보기"
+  "看视频": "동영상 보기",
+  "坐雪橇": "산타 썰매 타기"
  },
  "es": {
   "默认·嘴硬心软": "Predeterminada · Gruñona pero tierna",
@@ -2516,6 +2531,8 @@ const EXTRA = {
   "猫耳帽卫衣": "Sudadera con orejas de gato",
   "哥特洛丽塔": "Lolita gótica",
   "星星睡衣": "Pijama de estrellas",
+  "圣诞红绒装": "Conjunto navideño de terciopelo",
+  "装点圣诞树": "Decorar el árbol de Navidad",
   "坐下": "Sentarse",
   "伸懒腰": "Estirarse",
   "抱抱黑猫": "Abrazar al gato negro",
@@ -2523,7 +2540,8 @@ const EXTRA = {
   "欢呼": "Vitorear",
   "喝热饮": "Bebida caliente",
   "听音乐": "Escuchar música",
-  "看视频": "Ver un vídeo"
+  "看视频": "Ver un vídeo",
+  "坐雪橇": "Subir al trineo de Papá Noel"
  },
  "fr": {
   "默认·嘴硬心软": "Par défaut · Dure mais tendre",
@@ -2533,6 +2551,8 @@ const EXTRA = {
   "猫耳帽卫衣": "Sweat à oreilles de chat",
   "哥特洛丽塔": "Gothic lolita",
   "星星睡衣": "Pyjama étoilé",
+  "圣诞红绒装": "Tenue de velours de Noël",
+  "装点圣诞树": "Décorer le sapin de Noël",
   "坐下": "S'asseoir",
   "伸懒腰": "S'étirer",
   "抱抱黑猫": "Câliner le chat noir",
@@ -2540,7 +2560,8 @@ const EXTRA = {
   "欢呼": "Acclamer",
   "喝热饮": "Boisson chaude",
   "听音乐": "Écouter de la musique",
-  "看视频": "Regarder une vidéo"
+  "看视频": "Regarder une vidéo",
+  "坐雪橇": "Monter dans le traîneau du Père Noël"
  },
  "de": {
   "默认·嘴硬心软": "Standard · Zickig, aber herzlich",
@@ -2550,6 +2571,8 @@ const EXTRA = {
   "猫耳帽卫衣": "Kapuzenpulli mit Katzenohren",
   "哥特洛丽塔": "Gothic Lolita",
   "星星睡衣": "Sternen-Schlafanzug",
+  "圣诞红绒装": "Weihnachtsoutfit aus Samt",
+  "装点圣诞树": "Weihnachtsbaum schmücken",
   "坐下": "Hinsetzen",
   "伸懒腰": "Strecken",
   "抱抱黑猫": "Schwarze Katze umarmen",
@@ -2557,7 +2580,8 @@ const EXTRA = {
   "欢呼": "Jubeln",
   "喝热饮": "Heißes Getränk",
   "听音乐": "Musik hören",
-  "看视频": "Video schauen"
+  "看视频": "Video schauen",
+  "坐雪橇": "Mit dem Schlitten des Weihnachtsmanns fahren"
  },
  "pt-PT": {
   "默认·嘴硬心软": "Predefinida · Ríspida mas meiga",
@@ -2567,6 +2591,8 @@ const EXTRA = {
   "猫耳帽卫衣": "Sweat com orelhas de gato",
   "哥特洛丽塔": "Lolita gótica",
   "星星睡衣": "Pijama de estrelas",
+  "圣诞红绒装": "Roupa de veludo de Natal",
+  "装点圣诞树": "Decorar a árvore de Natal",
   "坐下": "Sentar",
   "伸懒腰": "Espreguiçar-se",
   "抱抱黑猫": "Abraçar o gato preto",
@@ -2574,7 +2600,8 @@ const EXTRA = {
   "欢呼": "Aclamar",
   "喝热饮": "Bebida quente",
   "听音乐": "Ouvir música",
-  "看视频": "Ver um vídeo"
+  "看视频": "Ver um vídeo",
+  "坐雪橇": "Andar no trenó do Pai Natal"
  },
  "pt-BR": {
   "默认·嘴硬心软": "Padrão · Durona mas fofa",
@@ -2584,6 +2611,8 @@ const EXTRA = {
   "猫耳帽卫衣": "Moletom com orelhas de gato",
   "哥特洛丽塔": "Lolita gótica",
   "星星睡衣": "Pijama de estrelas",
+  "圣诞红绒装": "Look natalino de veludo",
+  "装点圣诞树": "Decorar a árvore de Natal",
   "坐下": "Sentar",
   "伸懒腰": "Espreguiçar",
   "抱抱黑猫": "Abraçar o gato preto",
@@ -2591,7 +2620,8 @@ const EXTRA = {
   "欢呼": "Comemorar",
   "喝热饮": "Bebida quente",
   "听音乐": "Ouvir música",
-  "看视频": "Assistir a um vídeo"
+  "看视频": "Assistir a um vídeo",
+  "坐雪橇": "Andar no trenó do Papai Noel"
  }
 };
 for (const lang of Object.keys(EXTRA)) Object.assign(STRINGS[lang], EXTRA[lang]);

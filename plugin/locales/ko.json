@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "펫의 옷을 바꿉니다.",
       "parameters": {
-        "/properties/outfit": {"description": "default 기본 니트, hoodie 고양이 귀 후드, gothic 고딕 롤리타, pajama 별 무늬 잠옷"}
+        "/properties/outfit": {"description": "default 기본 니트, hoodie 고양이 귀 후드, gothic 고딕 롤리타, pajama 별 무늬 잠옷, christmas 크리스마스 벨벳 의상"}
       }
     },
     "pet_action": {
-      "description": "펫에게 동작을 하게 합니다(앉기, 기지개, 검은 고양이 안기, 엎드려 자기, 환호, 따뜻한 음료). 기본적으로 Cindy 페이지와 데스크톱 버전에서 동시에 해요.",
+      "description": "펫이 동작을 하게 합니다(앉기, 기지개 켜기, 검은 고양이 안기, 엎드려 자기, 환호하기, 따뜻한 음료 마시기, 크리스마스트리 장식하기 또는 산타 썰매 타기). 썰매를 타려면 크리스마스 의상이 필요합니다. 기본적으로 Cindy 페이지와 데스크톱 버전에서 함께 실행해요.",
       "parameters": {
         "/properties/name": {"description": "sit 앉기, stretch 기지개, hug 검은 고양이 안기, lie 엎드려 자기, cheer 환호, drink 따뜻한 음료, music 이어폰 끼고 음악 듣기, video 태블릿으로 동영상 보기"},
         "/properties/target": {"description": "both 둘 다(기본), view Cindy 페이지만, desktop 데스크톱 버전만"}

@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "Muda a roupa do pet.",
       "parameters": {
-        "/properties/outfit": {"description": "default (camisola de malha), hoodie (sweat com orelhas de gato), gothic (lolita gótica), pajama (pijama de estrelas)"}
+        "/properties/outfit": {"description": "default (camisola de malha), hoodie (sweat com orelhas de gato), gothic (lolita gótica), pajama (pijama de estrelas), christmas (roupa de veludo de Natal)"}
       }
     },
     "pet_action": {
-      "description": "Faz o pet executar uma ação (sentar, espreguiçar-se, abraçar o gato preto, deitar-se para dormir, animar, bebida quente). Por predefinição, acontece na página do Cindy e no pet de secretária.",
+      "description": "Faz o pet executar uma ação (sentar, espreguiçar-se, abraçar o gato preto, deitar-se para dormir, festejar, beber uma bebida quente, decorar a árvore de Natal ou andar no trenó do Pai Natal). O passeio de trenó exige a roupa natalícia. Por predefinição, acontece na página do Cindy e no pet de secretária.",
       "parameters": {
         "/properties/name": {"description": "sit (sentar), stretch (espreguiçar-se), hug (abraçar o gato preto), lie (deitar-se para dormir), cheer (animar), drink (bebida quente), music (auscultadores, a ouvir música), video (tablet, a ver um vídeo)"},
         "/properties/target": {"description": "both (ambos, predefinido), view (só a página do Cindy), desktop (só o pet de secretária)"}

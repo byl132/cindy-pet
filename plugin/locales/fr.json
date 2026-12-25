@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "Change la tenue du compagnon.",
       "parameters": {
-        "/properties/outfit": {"description": "default (pull en maille), hoodie (sweat à oreilles de chat), gothic (lolita gothique), pajama (pyjama à étoiles)"}
+        "/properties/outfit": {"description": "default (pull en maille), hoodie (sweat à oreilles de chat), gothic (lolita gothique), pajama (pyjama à étoiles), christmas (tenue de velours de Noël)"}
       }
     },
     "pet_action": {
-      "description": "Fait faire une action au compagnon (s'asseoir, s'étirer, serrer le chat noir, s'allonger pour dormir, acclamer, boisson chaude). Par défaut, l'action se fait à la fois sur la page Cindy et sur le compagnon de bureau.",
+      "description": "Fait faire une action au compagnon (s’asseoir, s’étirer, serrer le chat noir, s’allonger pour dormir, acclamer, boire une boisson chaude, décorer le sapin de Noël ou monter dans le traîneau du Père Noël). La tenue de Noël est nécessaire pour le tour en traîneau. Par défaut, l’action se fait sur la page Cindy et le compagnon de bureau.",
       "parameters": {
         "/properties/name": {"description": "sit (s'asseoir), stretch (s'étirer), hug (serrer le chat noir), lie (s'allonger pour dormir), cheer (acclamer), drink (boisson chaude), music (écouteurs, écoute de la musique), video (tablette, regarde une vidéo)"},
         "/properties/target": {"description": "both (les deux, par défaut), view (page Cindy uniquement), desktop (compagnon de bureau uniquement)"}

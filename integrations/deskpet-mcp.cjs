@@ -27,8 +27,8 @@ function call(method, path, body) {
 }
 
 const MOODS = ['talk', 'happy', 'shy', 'comfort', 'cheer'];
-const ACTIONS = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'music', 'video'];
-const OUTFITS = ['default', 'hoodie', 'gothic', 'pajama'];
+const ACTIONS = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'music', 'video', 'sleigh'];
+const OUTFITS = ['default', 'hoodie', 'gothic', 'pajama', 'christmas'];
 const SIDES = ['top', 'bottom', 'left', 'right', 'none'];
 
 const TOOLS = [
@@ -38,10 +38,10 @@ const TOOLS = [
   { name: 'pet_task_done', description: '任务完成/失败时让桌宠播报并欢呼或安慰。',
     inputSchema: { type: 'object', properties: { title: { type: 'string', description: '任务名称' }, failed: { type: 'boolean', description: 'true 表示失败' }, source: { type: 'string', description: '来源，如 Claude Code' } }, required: ['title'] },
     run: (a) => call('POST', '/event', { type: a.failed ? 'task_failed' : 'task_done', title: a.title, source: a.source }) },
-  { name: 'pet_action', description: '让桌宠做一个动作：sit 坐下 / stretch 伸懒腰 / hug 抱黑猫 / lie 趴着睡 / cheer 欢呼 / drink 喝热饮 / music 听音乐 / video 看视频。',
+  { name: 'pet_action', description: '让桌宠做一个动作：sit 坐下 / stretch 伸懒腰 / hug 抱黑猫 / lie 趴着睡 / cheer 欢呼 / drink 喝热饮 / music 听音乐 / video 看视频 / sleigh 坐圣诞雪橇（需要圣诞红绒装）。',
     inputSchema: { type: 'object', properties: { name: { type: 'string', enum: ACTIONS } }, required: ['name'] },
     run: (a) => call('POST', '/action', { name: a.name }) },
-  { name: 'pet_outfit', description: '切换桌宠服装：default 针织衫 / hoodie 猫耳卫衣 / gothic 哥特洛丽塔 / pajama 星星睡衣。',
+  { name: 'pet_outfit', description: '切换桌宠服装：default 针织衫 / hoodie 猫耳卫衣 / gothic 哥特洛丽塔 / pajama 星星睡衣 / christmas 圣诞红绒装。',
     inputSchema: { type: 'object', properties: { id: { type: 'string', enum: OUTFITS } }, required: ['id'] },
     run: (a) => call('POST', '/outfit', { id: a.id }) },
   { name: 'pet_dock', description: '让桌宠趴到屏幕边缘（top/bottom/left/right），none 回到桌面。',

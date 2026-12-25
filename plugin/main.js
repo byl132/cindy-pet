@@ -4,12 +4,113 @@
 // ④ 旁听 Cindy 的工作状态（只含边界与 token 用量，不含对话/命令/文件内容），让桌宠跟着干活
 // ⑤ 统计用量并按自设预算估算剩余  ⑥ 概览用户亲手选择的项目文件夹  ⑦ 查看项目任务状态
 const bc = new BroadcastChannel('desk-pet');
+const petViewChannel = new BroadcastChannel('qpet-composer-pet');
 const inflight = new Set();
 const done = new Map();            // reqId -> 结果（重发时直接回放，页面按 reqId 重发直到收到回执）
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MOODS = ['talk', 'happy', 'shy', 'comfort', 'cheer'];
-const OUTFITS = ['default', 'hoodie', 'gothic', 'pajama'];
-const ACTIONS = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'music', 'video'];
+const OUTFITS = ['default', 'hoodie', 'gothic', 'pajama', 'christmas'];
+const ACTIONS = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'music', 'video', 'decorate', 'sleigh'];
+let composerPetSync = { revision: 0, outfit: 'default', acknowledgedRevision: 0, updatedAt: 0, enabled: true };
+const composerPetWaiters = new Map();
+const composerPetPollers = new Set();
+let composerPetSaveChain = Promise.resolve();
+async function loadComposerPetSync() {
+  try {
+    const r = await cindy.fs({ op: 'read', root: 'data', path: 'composer-pet-sync.json' });
+    if (!r || !r.ok || !r.content) return;
+    const saved = JSON.parse(r.content);
+    if (!OUTFITS.includes(saved.outfit)) return;
+    const revision = Number.isSafeInteger(saved.revision) && saved.revision >= 0 ? saved.revision : 0;
+    const acknowledgedRevision = Number.isSafeInteger(saved.acknowledgedRevision)
+      ? Math.max(0, Math.min(revision, saved.acknowledgedRevision)) : 0;
+    composerPetSync = {
+      revision, outfit: saved.outfit, acknowledgedRevision, updatedAt: Number(saved.updatedAt) || 0,
+      enabled: typeof saved.enabled === 'boolean' ? saved.enabled : true
+    };
+  } catch {}
+}
+const composerPetSyncReady = loadComposerPetSync();
+function persistComposerPetSync() {
+  const content = JSON.stringify(composerPetSync);
+  composerPetSaveChain = composerPetSaveChain.catch(() => {}).then(() =>
+    cindy.fs({ op: 'write', root: 'data', path: 'composer-pet-sync.json', content })
+  ).catch(() => ({ ok: false }));
+  return composerPetSaveChain;
+}
+function composerPetSignalAfter(revision) {
+  return composerPetSync.revision > revision
+    ? { revision: composerPetSync.revision, outfit: composerPetSync.outfit, updatedAt: composerPetSync.updatedAt }
+    : null;
+}
+function wakeComposerPetPollers() { for (const wake of [...composerPetPollers]) wake(); }
+function waitForComposerPetSignal(afterRevision, waitMs) {
+  const current = composerPetSignalAfter(afterRevision);
+  if (current || waitMs <= 0) return Promise.resolve(current);
+  return new Promise((resolve) => {
+    let timer;
+    const finish = () => {
+      clearTimeout(timer);
+      composerPetPollers.delete(finish);
+      resolve(composerPetSignalAfter(afterRevision));
+    };
+    composerPetPollers.add(finish);
+    timer = setTimeout(finish, waitMs);
+    if (composerPetSync.revision > afterRevision) finish();
+  });
+}
+function settleComposerPetWaiter(revision, result) {
+  const waiter = composerPetWaiters.get(revision);
+  if (!waiter) return;
+  clearTimeout(waiter.timer);
+  composerPetWaiters.delete(revision);
+  waiter.resolve(result);
+}
+async function sendComposerPetOutfit(outfit, { waitForAck = false, seedOnly = false } = {}) {
+  if (!OUTFITS.includes(outfit)) return { ok: false, error: 'invalid outfit' };
+  await composerPetSyncReady;
+  if (seedOnly && composerPetSync.revision > 0) {
+    return { ok: true, seeded: false, revision: composerPetSync.revision, outfit: composerPetSync.outfit };
+  }
+  const revision = composerPetSync.revision + 1;
+  composerPetSync = {
+    revision, outfit, acknowledgedRevision: composerPetSync.acknowledgedRevision,
+    updatedAt: Date.now(), enabled: composerPetSync.enabled !== false
+  };
+  persistComposerPetSync();
+  petViewChannel.postMessage({ type: 'outfit', outfit }); // taskView 仍用插件页内消息同步
+  wakeComposerPetPollers();
+  for (const oldRevision of composerPetWaiters.keys()) {
+    if (oldRevision < revision) settleComposerPetWaiter(oldRevision, { ok: true, received: false, applied: false, superseded: true, revision: oldRevision, currentRevision: revision });
+  }
+  if (!waitForAck) return { ok: true, queued: true, received: false, applied: false, revision, outfit };
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => settleComposerPetWaiter(revision, { ok: true, received: false, applied: false, timeout: true, revision, outfit }), 9000);
+    composerPetWaiters.set(revision, { resolve, timer });
+  });
+}
+async function setComposerPetVisibility(enabled) {
+  if (typeof enabled !== 'boolean') return { ok: false, error: 'invalid setting' };
+  await composerPetSyncReady;
+  const previous = composerPetSync;
+  composerPetSync = { ...composerPetSync, enabled };
+  const saved = await persistComposerPetSync();
+  if (!saved || saved.ok !== true) {
+    composerPetSync = previous;
+    return { ok: false, error: 'could not save setting' };
+  }
+  petViewChannel.postMessage({ type: 'visibility', visible: enabled });
+  wakeComposerPetPollers();
+  return { ok: true, enabled };
+}
+function sendComposerPetMood(mood) { if (MOODS.includes(mood)) petViewChannel.postMessage({ type: 'mood', mood }); }
+function sendComposerPetAction(name) { if (ACTIONS.includes(name)) petViewChannel.postMessage({ type: 'action', name }); }
+function sendComposerPetRest(kind) { if (kind === 'rua' || kind === 'sleep' || kind === 'wake') petViewChannel.postMessage({ type: kind }); }
+function sendComposerPetAct(act) {
+  if (!act || typeof act !== 'object') return;
+  if (act.kind === 'action') sendComposerPetAction(act.name);
+  else sendComposerPetRest(act.kind);
+}
 
 function remember(reqId, result) {
   done.set(reqId, result);
@@ -190,6 +291,12 @@ bc.onmessage = async ({ data }) => {
     else if (data.type === 'desktop') result = await desktop(String(data.path || ''), data.body);
     else if (data.type === 'status') result = await status();
     else if (data.type === 'state-set') result = await stateSet(data.state);
+    else if (data.type === 'composer-pet-outfit') result = await sendComposerPetOutfit(data.outfit, { waitForAck: data.waitForAck === true, seedOnly: data.seedOnly === true });
+    else if (data.type === 'composer-pet-visibility-get') {
+      await composerPetSyncReady;
+      result = { ok: true, enabled: composerPetSync.enabled !== false };
+    }
+    else if (data.type === 'composer-pet-visibility-set') result = await setComposerPetVisibility(data.enabled);
     else if (data.type === 'act-set') { const r = await cindy.node.request({ method: 'act/send', params: { act: data.act }, timeoutMs: 6000 }); result = r.ok ? r.result : { ok: false, error: r.message }; }
     else if (data.type === 'dashboard') result = await dashboard();
     else if (data.type === 'budget-set') {
@@ -264,9 +371,9 @@ async function relayLoop() {
       if (!r.ok) { await sleep(4000); continue; }
       const job = r.result;
       if (!r.result) { await sleep(300); continue; }   // 空轮询：稍等再来，避免宿主异常时空转占满 CPU
-      if (job && job.event === 'state') { bc.postMessage({ type: 'state', state: job.state }); continue; }   // 桌面版改了设置 -> 通知页面
+      if (job && job.event === 'state') { await sendComposerPetOutfit(job.state && job.state.outfit); bc.postMessage({ type: 'state', state: job.state }); continue; }   // 桌面版改了设置 -> 通知页面
       if (job && job.event === 'answer') { await handleAnswer(job.answer); continue; }                          // 桌宠上点了选项 / 允许 / 拒绝
-      if (job && job.event === 'act') { bc.postMessage({ type: 'act', act: job.act }); continue; }
+      if (job && job.event === 'act') { sendComposerPetAct(job.act); bc.postMessage({ type: 'act', act: job.act }); continue; }
       if (job && job.event === 'media') { bc.postMessage({ type: 'media', media: job.media }); continue; }          // 桌面版在听歌/看视频 -> 页面里的桌宠也跟着          // 桌面版做了动作 -> 页面里的桌宠也做
       if (!job || !job.id) continue;
       const out = await askCindy(job).catch((e) => ({ ok: false, error: String((e && e.message) || e) }));
@@ -287,27 +394,57 @@ cindy.onHostMessage(async function (msg) {
   if (msg.type !== 'tool-call') return;
   const a = msg.args || {};
   try {
+    if (msg.tool === 'composer_pet_sync') {
+      await composerPetSyncReady;
+      if (a.action === 'poll') {
+        const afterRevision = Number.isSafeInteger(a.afterRevision) && a.afterRevision >= 0 ? a.afterRevision : 0;
+        const requestedWait = Number.isSafeInteger(a.waitMs) ? a.waitMs : 15000;
+        const waitMs = Math.max(0, Math.min(18000, requestedWait));
+        const signal = await waitForComposerPetSignal(afterRevision, waitMs);
+        return ok(msg, { signal, enabled: composerPetSync.enabled !== false });
+      }
+      if (a.action === 'ack') {
+        if (!Number.isSafeInteger(a.revision) || a.revision < 1 || !OUTFITS.includes(a.outfit) || typeof a.applied !== 'boolean') {
+          return fail(msg, 'BAD_COMPOSER_PET_ACK', '需要有效的 revision、outfit 和 applied 回执。');
+        }
+        if (a.revision !== composerPetSync.revision || a.outfit !== composerPetSync.outfit) {
+          return ok(msg, { accepted: false, received: false, applied: false, superseded: a.revision < composerPetSync.revision, currentRevision: composerPetSync.revision });
+        }
+        const receipt = { ok: true, accepted: true, received: true, applied: a.applied, revision: a.revision, outfit: a.outfit, receivedAt: Date.now() };
+        if (typeof a.error === 'string' && a.error) receipt.error = a.error.slice(0, 100);
+        composerPetSync.acknowledgedRevision = a.revision;
+        persistComposerPetSync();
+        settleComposerPetWaiter(a.revision, receipt);
+        return ok(msg, receipt);
+      }
+      return fail(msg, 'BAD_COMPOSER_PET_ACTION', 'action 必须是 poll 或 ack。');
+    }
     if (msg.tool === 'pet_say') {
       const text = String(a.text || '').trim().slice(0, 200);
       if (!text) return fail(msg, 'EMPTY_TEXT', '请提供桌宠要说的话（text）。');
       const mood = MOODS.includes(a.mood) ? a.mood : 'talk';
       const target = ['both', 'view', 'desktop'].includes(a.target) ? a.target : 'both';
       const res = { view: false, desktop: false };
-      if (target !== 'desktop') { bc.postMessage({ type: 'say', text, mood }); res.view = true; }
+      if (target !== 'desktop') { sendComposerPetMood(mood); bc.postMessage({ type: 'say', text, mood }); res.view = true; }
       if (target !== 'view') { const d = await desktop('/say', { text, mood }); res.desktop = !!d.ok; if (!d.ok) res.desktopError = d.error; }
       return ok(msg, res);
     }
     if (msg.tool === 'pet_outfit') {
-      if (!OUTFITS.includes(a.outfit)) return fail(msg, 'BAD_OUTFIT', 'outfit 必须是 default / hoodie / gothic / pajama 之一。');
+      if (!OUTFITS.includes(a.outfit)) return fail(msg, 'BAD_OUTFIT', 'outfit 必须是 default / hoodie / gothic / pajama / christmas 之一。');
       bc.postMessage({ type: 'outfit', outfit: a.outfit });
-      const d = await desktop('/outfit', { id: a.outfit });
-      return ok(msg, { view: true, desktop: !!d.ok });
+      void Promise.all([
+        sendComposerPetOutfit(a.outfit, { waitForAck: true }),
+        desktop('/outfit', { id: a.outfit })
+      ]).then(([composerPet, d]) => {
+        ok(msg, { view: true, desktop: !!d.ok, composerPet });
+      }).catch((e) => fail(msg, 'PET_ERROR', '桌宠换装失败：' + String((e && e.message) || e)));
+      return;
     }
     if (msg.tool === 'pet_action') {
-      if (!ACTIONS.includes(a.name)) return fail(msg, 'BAD_ACTION', 'name 必须是 sit / stretch / hug / lie / cheer / drink / music / video 之一。');
+      if (!ACTIONS.includes(a.name)) return fail(msg, 'BAD_ACTION', 'name 必须是 sit / stretch / hug / lie / cheer / drink / music / video / decorate / sleigh 之一。');
       const target = ['both', 'view', 'desktop'].includes(a.target) ? a.target : 'both';
       const res = { view: false, desktop: false };
-      if (target !== 'desktop') { bc.postMessage({ type: 'say', text: '', mood: a.name }); res.view = true; }
+      if (target !== 'desktop') { sendComposerPetAction(a.name); bc.postMessage({ type: 'say', text: '', mood: a.name }); res.view = true; }
       if (target !== 'view') { const d = await desktop('/action', { name: a.name }); res.desktop = !!d.ok; if (!d.ok) res.desktopError = d.error; }
       return ok(msg, res);
     }

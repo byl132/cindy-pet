@@ -1,0 +1,108 @@
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent !important;
+  color-scheme: light dark;
+  color: CanvasText;
+  font: 10px/1.2 system-ui, "Microsoft YaHei", sans-serif;
+}
+
+#pet {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: end center;
+  overflow: hidden;
+  background: transparent !important;
+}
+
+#pet[hidden],
+#message[hidden] {
+  display: none;
+}
+
+#sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: 50% 88%;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: pet-breathe 3.2s ease-in-out infinite;
+}
+
+#pet[data-motion="busy"] #sprite {
+  animation: pet-work 1.25s ease-in-out infinite;
+}
+
+#pet[data-motion="waiting"] #sprite {
+  animation: pet-wait 2.2s ease-in-out infinite;
+}
+
+#pet[data-motion="failed"] #sprite {
+  animation: pet-error 1.8s ease-in-out infinite;
+}
+
+#pet[data-motion="reaction"] #sprite {
+  animation: pet-react 680ms cubic-bezier(.2,.8,.3,1) 1;
+}
+
+#pet[data-motion="sleep"] #sprite {
+  animation: pet-sleep 3.4s ease-in-out infinite;
+}
+
+#pet[data-reduced-motion="true"] #sprite {
+  animation: none !important;
+}
+
+#message {
+  position: absolute;
+  inset: auto 1px 1px;
+  margin: 0;
+  padding: 1px;
+  overflow: hidden;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: transparent;
+}
+
+@keyframes pet-breathe {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-1.2px) rotate(.5deg); }
+}
+
+@keyframes pet-work {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-1.8px) rotate(-.9deg); }
+}
+
+@keyframes pet-wait {
+  0%, 100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1deg); }
+}
+
+@keyframes pet-error {
+  0%, 100% { transform: rotate(0); }
+  20%, 60% { transform: rotate(-1deg); }
+  40%, 80% { transform: rotate(1deg); }
+}
+
+@keyframes pet-react {
+  0% { transform: translateY(2px) scale(.94); }
+  65% { transform: translateY(-2px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes pet-sleep {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(1px) rotate(.6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #sprite { animation: none !important; }
+}

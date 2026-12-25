@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "Cambia el atuendo de la mascota.",
       "parameters": {
-        "/properties/outfit": {"description": "default (jersey de punto), hoodie (sudadera con orejas de gato), gothic (lolita gótica), pajama (pijama de estrellas)"}
+        "/properties/outfit": {"description": "default (jersey de punto), hoodie (sudadera con orejas de gato), gothic (lolita gótica), pajama (pijama de estrellas), christmas (conjunto navideño de terciopelo)"}
       }
     },
     "pet_action": {
-      "description": "Hace que la mascota realice una acción (sentarse, estirarse, abrazar al gato negro, tumbarse a dormir, animar, bebida caliente). Por defecto se hace tanto en la página de Cindy como en la mascota de escritorio.",
+      "description": "Hace que la mascota realice una acción (sentarse, estirarse, abrazar al gato negro, tumbarse para dormir, animar, beber algo caliente, decorar el árbol de Navidad o subir al trineo de Papá Noel). El paseo en trineo requiere el conjunto navideño. Por defecto, se activa tanto en la página de Cindy como en la mascota de escritorio.",
       "parameters": {
         "/properties/name": {"description": "sit (sentarse), stretch (estirarse), hug (abrazar al gato negro), lie (tumbarse a dormir), cheer (animar), drink (bebida caliente), music (auriculares, escuchando música), video (tableta, viendo un vídeo)"},
         "/properties/target": {"description": "both (ambos, por defecto), view (solo la página de Cindy), desktop (solo la mascota de escritorio)"}

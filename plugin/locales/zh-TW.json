@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "切換桌寵服裝。",
       "parameters": {
-        "/properties/outfit": {"description": "default 預設針織衫、hoodie 貓耳帽衛衣、gothic 哥德洛麗塔、pajama 星星睡衣"}
+        "/properties/outfit": {"description": "default 預設針織衫、hoodie 貓耳帽衛衣、gothic 哥德洛麗塔、pajama 星星睡衣、christmas 聖誕紅絨裝"}
       }
     },
     "pet_action": {
-      "description": "讓桌寵做一個動作（坐下、伸懶腰、抱黑貓、趴著睡、歡呼、喝熱飲）。預設在 Cindy 頁面與桌面版同時進行。",
+      "description": "讓桌寵做一個動作（坐下、伸懶腰、抱黑貓、趴著睡、歡呼、喝熱飲、聽音樂、看影片、裝飾聖誕樹或坐聖誕雪橇）。乘雪橇前需先換上聖誕紅絨裝。預設在 Cindy 頁面與桌面版同步進行。",
       "parameters": {
         "/properties/name": {"description": "sit 坐下、stretch 伸懶腰、hug 抱黑貓、lie 趴著睡、cheer 歡呼、drink 喝熱飲、music 戴耳機聽音樂、video 抱平板看影片"},
         "/properties/target": {"description": "both 兩處（預設）、view 僅 Cindy 頁面、desktop 僅桌面版"}
