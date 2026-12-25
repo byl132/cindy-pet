@@ -23,12 +23,13 @@ const DEFAULT_ROLES = [
 ];
 const OUTFITS = [
   { id: 'default', name: '默认针织衫' }, { id: 'hoodie', name: '猫耳帽卫衣' },
-  { id: 'gothic', name: '哥特洛丽塔' }, { id: 'pajama', name: '星星睡衣' }
+  { id: 'gothic', name: '哥特洛丽塔' }, { id: 'pajama', name: '星星睡衣' }, { id: 'christmas', name: '圣诞红绒装' }
 ];
 const ACTIONS = [
   { id: 'sit', name: '坐下' }, { id: 'stretch', name: '伸懒腰' }, { id: 'hug', name: '抱抱黑猫' },
   { id: 'lie', name: '趴着睡' }, { id: 'cheer', name: '欢呼' }, { id: 'drink', name: '喝热饮' },
-  { id: 'music', name: '听音乐' }, { id: 'video', name: '看视频' }
+  { id: 'music', name: '听音乐' }, { id: 'video', name: '看视频' }, { id: 'decorate', name: '装点圣诞树' },
+  { id: 'sleigh', name: '坐雪橇' }
 ];
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -820,9 +821,9 @@ function startServer() {
         'GET /ping': i18n.t('在线状态、心情、精力、服装'),
         'POST /say': '{text, mood: talk|happy|shy|comfort|cheer}',
         'POST /event': '{type: task_done|task_failed, title, source}',
-        'POST /action': '{name: sit|stretch|hug|lie|cheer|drink|music|video}',
+        'POST /action': '{name: sit|stretch|hug|lie|cheer|drink|music|video|decorate|sleigh}',
         'POST /media': i18n.t('{kind: music|video|none} 手动告知正在听歌/看视频（用于其他播放器或测试；自动感应开启时会被下一次变化覆盖）'),
-        'POST /outfit': '{id: default|hoodie|gothic|pajama}',
+        'POST /outfit': '{id: default|hoodie|gothic|pajama|christmas}',
         'POST /dock': '{side: top|bottom|left|right|none}',
         'POST /ask': i18n.t('{items:[{ref,companionId,who,kind,questions|body,allowHere}]} 伙伴的提问/确认气泡（来自 Cindy 插件）'),
         'POST /show · /hide': i18n.t('显示 / 隐藏桌宠'),

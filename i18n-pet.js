@@ -7,7 +7,8 @@ const PET = {
    "default": "默认针织衫",
    "hoodie": "猫耳帽卫衣",
    "gothic": "哥特洛丽塔",
-   "pajama": "星星睡衣"
+   "pajama": "星星睡衣",
+   "christmas": "圣诞红绒装"
   },
   "LINES": {
    "poke": [
@@ -150,7 +151,8 @@ const PET = {
      "爆米花准备好了。",
      "嘘……正精彩呢。"
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "坐稳啦，出发去送礼物！",      "这趟雪橇就载你一小段。"     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -181,6 +183,7 @@ const PET = {
    "夜深了，快去休息吧。": "夜深了，快去休息吧。",
    "换好啦：": "换好啦：",
    "。怎么样？": "。怎么样？",
+   "乘雪橇要先换上圣诞红绒装哦。": "先换上圣诞红绒装，再来坐雪橇哦。",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "这套衣服还没有这个动作，换回默认针织衫试试～",
    "我出来啦。": "我出来啦。",
    "在想事情……": "在想事情……",
@@ -233,7 +236,8 @@ const PET = {
    "default": "Knit sweater",
    "hoodie": "Cat-ear hoodie",
    "gothic": "Gothic lolita",
-   "pajama": "Star pajamas"
+   "pajama": "Star pajamas",
+   "christmas": "Christmas velvet outfit"
   },
   "LINES": {
    "poke": [
@@ -376,7 +380,8 @@ const PET = {
      "Popcorn's ready.",
      "Shh… it's getting good."
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "All aboard—time to deliver the gifts!",      "Come along for a cozy sleigh ride."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -436,6 +441,7 @@ const PET = {
    "早上好。今天也一起加油吧。": "早上好。今天也一起加油吧。",
    "中午啦，记得吃饭。": "中午啦，记得吃饭。",
    "夜深了，快去休息吧。": "夜深了，快去休息吧。",
+   "乘雪橇要先换上圣诞红绒装哦。": "Switch to the Christmas velvet outfit before riding the sleigh.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "这套衣服还没有这个动作，换回默认针织衫试试～",
    "我出来啦。": "我出来啦。",
    "它在等你回答呢。": "它在等你回答呢。",
@@ -459,7 +465,8 @@ const PET = {
    "default": "預設針織衫",
    "hoodie": "貓耳連帽衫",
    "gothic": "哥德蘿莉塔",
-   "pajama": "星星睡衣"
+   "pajama": "星星睡衣",
+   "christmas": "聖誕紅絨裝"
   },
   "LINES": {
    "poke": [
@@ -602,7 +609,8 @@ const PET = {
      "爆米花準備好了。",
      "噓……正精彩呢。"
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "坐穩囉，出發去送禮物！",      "這趟雪橇就載你一小段。"     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -633,6 +641,7 @@ const PET = {
    "夜深了，快去休息吧。": "夜深了，快去休息吧。",
    "换好啦：": "換好囉：",
    "。怎么样？": "。怎麼樣？",
+   "乘雪橇要先换上圣诞红绒装哦。": "先換上聖誕紅絨裝，再來坐雪橇喔。",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "這套衣服還沒有這個動作，換回預設針織衫試試～",
    "我出来啦。": "我出來囉。",
    "在想事情……": "在想事情……",
@@ -685,7 +694,8 @@ const PET = {
    "default": "デフォルトのニットセーター",
    "hoodie": "猫耳帽子パーカー",
    "gothic": "ゴシックロリータ",
-   "pajama": "星柄パジャマ"
+   "pajama": "星柄パジャマ",
+   "christmas": "クリスマスのベルベット服"
   },
   "LINES": {
    "poke": [
@@ -828,7 +838,8 @@ const PET = {
      "ポップコーンの準備できたよ。",
      "しーっ……いいところなんだから。"
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "しっかりつかまって、プレゼントを届けに行こう！",      "そりに乗って一緒に出かけよう。"     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -859,6 +870,7 @@ const PET = {
    "夜深了，快去休息吧。": "夜ふかししないで、そろそろ休んでね。",
    "换好啦：": "着替えたよ：",
    "。怎么样？": "。どうかな？",
+   "乘雪橇要先换上圣诞红绒装哦。": "そりに乗る前に、クリスマスのベルベット衣装に着替えてね。",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "この衣装にはまだこのアクションがないの。デフォルトのニットセーターに戻して試してみて～",
    "我出来啦。": "出てきたよ。",
    "在想事情……": "考え中……",
@@ -911,7 +923,8 @@ const PET = {
    "default": "기본 니트 스웨터",
    "hoodie": "고양이 귀 모자 후디",
    "gothic": "고딕 로리타",
-   "pajama": "별 잠옷"
+   "pajama": "별 잠옷",
+   "christmas": "크리스마스 벨벳 의상"
   },
   "LINES": {
    "poke": [
@@ -1054,7 +1067,8 @@ const PET = {
      "팝콘 준비됐어요.",
      "쉿……지금 제일 재밌는 부분이에요."
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "꼭 잡아요, 선물 배달하러 출발해요!",      "썰매 타고 함께 떠나요."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -1085,6 +1099,7 @@ const PET = {
    "夜深了，快去休息吧。": "밤이 깊었어요. 얼른 쉬러 가요.",
    "换好啦：": "갈아입었어요: ",
    "。怎么样？": ". 어때요?",
+   "乘雪橇要先换上圣诞红绒装哦。": "썰매를 타기 전에 크리스마스 벨벳 의상으로 갈아입어요.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "이 옷에는 아직 이 동작이 없어요. 기본 니트 스웨터로 바꿔서 해 보세요～",
    "我出来啦。": "나왔어요.",
    "在想事情……": "생각하는 중이에요……",
@@ -1137,7 +1152,8 @@ const PET = {
    "default": "Suéter de punto por defecto",
    "hoodie": "Sudadera con orejas de gato",
    "gothic": "Lolita gótica",
-   "pajama": "Pijama de estrellas"
+   "pajama": "Pijama de estrellas",
+   "christmas": "Conjunto navideño de terciopelo"
   },
   "LINES": {
    "poke": [
@@ -1280,7 +1296,8 @@ const PET = {
      "Las palomitas ya están listas.",
      "Shh… ¡justo lo bueno!"
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "¡Agárrate, vamos a repartir regalos!",      "Ven a dar una vuelta en trineo."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -1311,6 +1328,7 @@ const PET = {
    "夜深了，快去休息吧。": "Es tarde, ve a descansar.",
    "换好啦：": "Listo, me cambié: ",
    "。怎么样？": ". ¿Qué tal?",
+   "乘雪橇要先换上圣诞红绒装哦。": "Ponte el conjunto navideño antes de subir al trineo.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "Este conjunto aún no tiene esta acción; prueba a volver al suéter por defecto~",
    "我出来啦。": "¡Ya salí!",
    "在想事情……": "Pensando en algo…",
@@ -1363,7 +1381,8 @@ const PET = {
    "default": "Pull en maille par défaut",
    "hoodie": "Sweat à capuche oreilles de chat",
    "gothic": "Lolita gothique",
-   "pajama": "Pyjama étoilé"
+   "pajama": "Pyjama étoilé",
+   "christmas": "Tenue de velours de Noël"
   },
   "LINES": {
    "poke": [
@@ -1506,7 +1525,8 @@ const PET = {
      "Le pop-corn est prêt.",
      "Chut... ça devient passionnant."
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "Accroche-toi, partons livrer les cadeaux !",      "Viens faire un petit tour en traîneau."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -1537,6 +1557,7 @@ const PET = {
    "夜深了，快去休息吧。": "Il est tard, va te reposer !",
    "换好啦：": "Tenue changée : ",
    "。怎么样？": ". Alors, ça te plaît ?",
+   "乘雪橇要先换上圣诞红绒装哦。": "Enfile d’abord la tenue de Noël avant de monter dans le traîneau.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "Cette tenue n'a pas encore cette action, essaie de repasser au pull par défaut~",
    "我出来啦。": "Me revoilà !",
    "在想事情……": "Je réfléchis...",
@@ -1589,7 +1610,8 @@ const PET = {
    "default": "Standard-Strickpullover",
    "hoodie": "Katzenohr-Mützenhoodie",
    "gothic": "Gothic-Lolita",
-   "pajama": "Sternen-Schlafanzug"
+   "pajama": "Sternen-Schlafanzug",
+   "christmas": "Weihnachtsoutfit aus Samt"
   },
   "LINES": {
    "poke": [
@@ -1732,7 +1754,8 @@ const PET = {
      "Das Popcorn ist fertig.",
      "Psst … es wird gerade spannend."
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "Gut festhalten, wir bringen die Geschenke!",      "Komm mit auf eine kleine Schlittenfahrt."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -1763,6 +1786,7 @@ const PET = {
    "夜深了，快去休息吧。": "Es ist spät, ab ins Bett mit dir.",
    "换好啦：": "Umgezogen: ",
    "。怎么样？": ". Wie findest du es?",
+   "乘雪橇要先换上圣诞红绒装哦。": "Zieh dir vor der Schlittenfahrt das Weihnachtsoutfit an.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "Für dieses Outfit gibt's diese Aktion noch nicht, zieh doch den Standard-Strickpullover wieder an~",
    "我出来啦。": "Ich bin da!",
    "在想事情……": "Denkt nach …",
@@ -1815,7 +1839,8 @@ const PET = {
    "default": "Camisola de malha predefinida",
    "hoodie": "Sweatshirt com capuz de orelhas de gato",
    "gothic": "Lolita gótica",
-   "pajama": "Pijama de estrelas"
+   "pajama": "Pijama de estrelas",
+   "christmas": "Roupa de veludo de Natal"
   },
   "LINES": {
    "poke": [
@@ -1958,7 +1983,8 @@ const PET = {
      "A pipoca está pronta.",
      "Shh... está a ficar bom."
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "Agarra-te bem, vamos entregar presentes!",      "Anda dar uma voltinha de trenó comigo."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -1989,6 +2015,7 @@ const PET = {
    "夜深了，快去休息吧。": "Já é tarde, vai descansar.",
    "换好啦：": "Mudei de roupa: ",
    "。怎么样？": ". Que tal?",
+   "乘雪橇要先换上圣诞红绒装哦。": "Veste a roupa de Natal antes de andar no trenó.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "Este traje ainda não tem esta ação, experimenta voltar à camisola de malha predefinida~",
    "我出来啦。": "Já saí.",
    "在想事情……": "A pensar nas coisas...",
@@ -2041,7 +2068,8 @@ const PET = {
    "default": "Suéter padrão",
    "hoodie": "Moletom com orelhas de gato",
    "gothic": "Lolita gótica",
-   "pajama": "Pijama de estrelinhas"
+   "pajama": "Pijama de estrelinhas",
+   "christmas": "Roupa natalina de veludo"
   },
   "LINES": {
    "poke": [
@@ -2184,7 +2212,8 @@ const PET = {
      "A pipoca tá pronta.",
      "Shh… tá no melhor momento."
     ]
-   }
+   },
+   "sleigh": {     "ms": 12000,     "lines": [      "Segura firme, vamos entregar os presentes!",      "Vem dar uma voltinha de trenó comigo."     ]    }
   },
   "MEDIA_LINES": {
    "music": [
@@ -2215,6 +2244,7 @@ const PET = {
    "夜深了，快去休息吧。": "Já está tarde, vai descansar.",
    "换好啦：": "Trocado: ",
    "。怎么样？": ". Que tal?",
+   "乘雪橇要先换上圣诞红绒装哦。": "Vista o look natalino antes de andar no trenó.",
    "这套衣服还没有这个动作，换回默认针织衫试试～": "Esse look ainda não tem essa ação, troca de volta pro suéter padrão pra tentar~",
    "我出来啦。": "Cheguei!",
    "在想事情……": "Pensando nas coisas…",

@@ -9,14 +9,15 @@ const onEvt = (ch, cb) => window.pet.on(ch, async (...a) => { await whenReady; t
 const sets = {};      // 服装 -> { 姿势名 -> { url, w, h, mask, bbox:{t,b,h} } }
 let imgs = {};        // 当前服装的素材
 let outfit = 'default';
+let outfitRequestSeq = 0;
 const POSE_FILES = ['idle', 'happy', 'talk', 'comfort', 'sleep', 'shy'];
 const WORK_FILES = ['work_type', 'work_read', 'work_think', 'work_wait', 'work_error', 'work_sleep'];
-const ACTION_FILES = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink'];
+const ACTION_FILES = ['sit', 'stretch', 'hug', 'lie', 'cheer', 'drink', 'sleigh'];
 const MEDIA_FILES = ['listen_music', 'watch_video'];      // 听音乐 / 看视频（缺素材时不报错，只是没有这个动作）
 const WALK_FILES = ['walk1', 'walk2', 'walk3', 'walk4'];
 const PEEK_FILES = ['peek_b_idle', 'peek_b_sleep', 'peek_b_happy', 'peek_s_idle', 'peek_s_sleep', 'peek_s_happy', 'peek_t_idle', 'peek_t_sleep', 'peek_t_happy'];
 const PEEK_K = 0.92;     // 趴边图相对站立图的大小系数
-const OUTFIT_NAMES = new Proxy({}, { get: (_, k) => PET_T().OUTFIT_NAMES[k] });
+const OUTFIT_NAMES = new Proxy({}, { get: (_, k) => PET_T().OUTFIT_NAMES[k] || PETI.PET.en.OUTFIT_NAMES[k] || PET_T().OUTFIT_NAMES.default });
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const now = () => performance.now();
@@ -41,33 +42,95 @@ function timeGreeting() {
 }
 
 // ---------- 素材 ----------
+function tintChristmasPalette(canvas) {
+  const g = canvas.getContext('2d');
+  const image = g.getImageData(0, 0, canvas.width, canvas.height);
+  const p = image.data, w = canvas.width, h = canvas.height;
+  for (let y = 0; y < h; y++) {
+    const ny = y / h;
+    for (let x = 0; x < w; x++) {
+      const nx = x / w, i = (y * w + x) * 4;
+      if (p[i + 3] < 40) continue;
+      const r = p[i], gg = p[i + 1], b = p[i + 2], light = (r + gg + b) / 3;
+      // Recolor the default sweater while retaining the original shading and folds.
+      if (ny > .37 && ny < .69 && nx > .24 && nx < .77 && light > 108 && Math.max(r, gg, b) - Math.min(r, gg, b) < 34) {
+        p[i] = Math.min(255, Math.round(56 + light * .70));
+        p[i + 1] = Math.min(255, Math.round(7 + light * .20));
+        p[i + 2] = Math.min(255, Math.round(16 + light * .23));
+      }
+      // Turn the blue skirt into deep evergreen without touching hair or stockings.
+      if (ny > .61 && ny < .81 && nx > .26 && nx < .76 && b > r + 20 && b > gg + 8 && r < 112) {
+        const shade = (r + gg + b) / 3;
+        p[i] = Math.min(255, Math.round(8 + shade * .34));
+        p[i + 1] = Math.min(255, Math.round(32 + shade * .56));
+        p[i + 2] = Math.min(255, Math.round(14 + shade * .31));
+      }
+    }
+  }
+  g.putImageData(image, 0, 0);
+}
+
 async function loadImage(o, name, store) {
-  const bytes = window.pet.asset(o + '/' + name + '.png');
+  const readAsset = (assetPath) => {
+    const data = window.pet.asset(assetPath);
+    if (!data || !data.length) throw new Error('Missing pet sprite: ' + assetPath);
+    return data;
+  };
+  let bytes;
+  if (o === 'christmas') {
+    try { bytes = readAsset('christmas/' + name + '.png'); }
+    catch (error) {
+      if (name === 'sleigh') throw error;
+      const peek = /^peek_([bst])_(?:sleep|happy)$/.exec(name);
+      const fallback = peek ? 'peek_' + peek[1] + '_idle' : 'idle';
+      if (fallback === name) throw error;
+      bytes = readAsset('christmas/' + fallback + '.png');
+    }
+  } else bytes = readAsset(o + '/' + name + '.png');
   const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
   const img = new Image(); img.src = url; await img.decode();
   const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
   const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const displayUrl = url;
   const d = g.getImageData(0, 0, c.width, c.height).data;
   const mask = new Uint8Array(c.width * c.height);
   let top = c.height, bot = 0;
   for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
     if (d[(y * c.width + x) * 4 + 3] > 40) { mask[y * c.width + x] = 1; if (y < top) top = y; if (y > bot) bot = y; }
   }
-  store[name] = { url, w: c.width, h: c.height, mask, bbox: { t: top, b: bot, h: bot - top + 1 } };
+  store[name] = { url: displayUrl, w: c.width, h: c.height, mask, bbox: { t: top, b: bot, h: bot - top + 1 } };
 }
 async function loadOutfit(o) {
   if (sets[o]) return sets[o];
   const store = {};
-  const names = [...POSE_FILES, ...WALK_FILES, ...ACTION_FILES, ...WORK_FILES, 'held1', 'held2'];
-  await Promise.all(names.map(n => loadImage(o, n, store)));
-  await Promise.all(PEEK_FILES.map(async n => { try { await loadImage(o, n, store); } catch { await loadImage('default', n, store); } }));
+  const names = [...POSE_FILES, ...WALK_FILES, ...ACTION_FILES.filter(n => n !== 'sleigh'), ...WORK_FILES, 'held1', 'held2'];
+  if (o === 'christmas') names.push('sleigh');
+  await Promise.all(names.map(async n => {
+    try { await loadImage(o, n, store); }
+    catch (error) { if (o !== 'christmas' || n !== 'sleigh') throw error; }
+  }));
+  await Promise.all(PEEK_FILES.map(async n => {
+    try { await loadImage(o, n, store); }
+    catch {
+      if (o === 'christmas') {
+        const peek = /^peek_([bst])_/.exec(n);
+        const fallback = peek ? 'peek_' + peek[1] + '_idle' : 'idle';
+        try { await loadImage(o, fallback, store); }
+        catch { await loadImage(o, 'idle', store); }
+      } else await loadImage('default', n, store);
+    }
+  }));
   await Promise.all(MEDIA_FILES.map(async n => { try { await loadImage(o, n, store); } catch {} }));
   sets[o] = store; return store;
 }
 async function setOutfit(o, announce) {
   if (!OUTFIT_NAMES[o]) o = 'default';
-  imgs = await loadOutfit(o); outfit = o; render();
+  const requestSeq = ++outfitRequestSeq;
+  const nextImgs = await loadOutfit(o);
+  if (requestSeq !== outfitRequestSeq) return false;
+  imgs = nextImgs; outfit = o; render();
   if (announce) { setPose(imgs.cheer ? 'cheer' : 'talk', 2500); hearts(2); say(tt('换好啦：', 'Outfit changed: ') + OUTFIT_NAMES[o] + tt('。怎么样？', '. How does it look?'), 5000); }
+  return true;
 }
 
 // ---------- 状态 ----------
@@ -92,15 +155,19 @@ function peekVariant() {
   return 'idle';
 }
 function curImg() {
-  if (dock) return imgs[(dock === 'bottom' ? 'peek_b_' : dock === 'top' ? 'peek_t_' : 'peek_s_') + peekVariant()];
-  if (pose === 'walk') return imgs[WALK_FILES[walkFrame % 4]];
+  if (dock) {
+    const edge = dock === 'bottom' ? 'peek_b_' : dock === 'top' ? 'peek_t_' : 'peek_s_';
+    return imgs[edge + peekVariant()] || imgs[edge + 'idle'] || imgs.idle;
+  }
+  if (pose === 'walk') return imgs[WALK_FILES[walkFrame % 4]] || imgs.idle;
   return imgs[pose] || imgs.idle;
 }
 let dragDir = 1;           // 拖动时的水平方向：1 向右，-1 向左（被拎起的姿势按方向镜像）
 const isHeld = () => pose === 'held1' || pose === 'held2';
 const isFlipped = () => (dock ? dock === 'right' : isHeld() ? dragDir < 0 : pose === 'walk' && facing < 0);
 function render() {
-  const im = curImg(); if (!im) return;
+  const im = curImg();
+  if (!im) { sprite.removeAttribute('src'); sprite.style.width = '0px'; sprite.style.height = '0px'; return; }
   // 行走图单独按自身身高归一；其余姿势统一按 idle 的身高归一，保持各动作相对大小
   const ref = pose === 'walk' && !dock ? im.bbox.h : imgs.idle.bbox.h;
   const s = (BASE_H * (cfg?.scale || 1)) / ref * (dock ? PEEK_K : 1);
@@ -257,18 +324,33 @@ window.addEventListener('contextmenu', (e) => { e.preventDefault(); });
 
 // ---------- 动作 ----------
 const ACTION_INFO = new Proxy({}, { get: (_, k) => PET_T().ACTION_INFO[k] });
-const ACTION_ALIAS = { music: 'listen_music', video: 'watch_video' };
+const ACTION_ALIAS = { music: 'listen_music', video: 'watch_video', decorate: 'cheer' };
 function doAction(name, quiet) {
+  const requested = name;
   name = ACTION_ALIAS[name] || name;
-  const info = ACTION_INFO[name]; if (!info || !imgs[name]) { if (!imgs[name]) say(tt('这套衣服还没有这个动作，换回默认针织衫试试～', "This outfit doesn't have that action yet. Try switching back to the default sweater~")); return; }
+  const info = ACTION_INFO[name]; if (!info || !imgs[name]) {
+    if (!imgs[name]) say(name === 'sleigh' ? tt('乘雪橇要先换上圣诞红绒装哦。', 'Switch to the Christmas velvet outfit first to ride the sleigh.') : tt('这套衣服还没有这个动作，换回默认针织衫试试～', "This outfit doesn't have that action yet. Try switching back to the default sweater~"));
+    return;
+  }
   walking = null; wake(true);
-  if (dock || glide) { if (!glide) undock(true, () => doAction(name, quiet)); return; }   // 趴着时先走回桌面再做动作，不再瞬移
+  if (dock || glide) { if (!glide) undock(true, () => doAction(requested, quiet)); return; }   // 趴着时先走回桌面再做动作，不再瞬移
   setPose(name, info.ms);
-  if (name === 'cheer') { hearts(3); bump(1.5, 0); }
+  if (name === 'cheer') { hearts(3); bump(1.5, 0); if (requested === 'decorate') christmasTree(); }
   if (name === 'drink') bump(1, 8);
   if (name === 'stretch') bump(0, 5);
   if (name === 'hug') bump(2, 0);
-  if (!quiet && Math.random() < .7) say(pick(info.lines), Math.min(info.ms, 4500));
+  if (requested === 'decorate') { if (!quiet) say(tt('圣诞树也装点好了。才不是特意陪你过节呢。', 'The tree is ready. I did not decorate it just for you.'), 4500); }
+  else if (!quiet && Math.random() < .7) say(pick(info.lines), Math.min(info.ms, 4500));
+}
+function christmasTree() {
+  const r = sprite.getBoundingClientRect(), f = fx.getBoundingClientRect();
+  const tree = document.createElement('div'); tree.className = 'holiday-tree'; tree.textContent = '🎄';
+  const treeW = 250, treeH = 300, gap = 8;
+  const petLeft = r.left - f.left, petRight = r.right - f.left;
+  const treeX = WIN_W - petRight >= petLeft ? petRight + gap : petLeft - treeW - gap;
+  tree.style.left = Math.max(8, Math.min(WIN_W - treeW - 8, treeX)) + 'px';
+  tree.style.top = Math.max(8, Math.min(WIN_H - treeH - 8, r.bottom - f.top - treeH + 8)) + 'px';
+  fx.appendChild(tree); setTimeout(() => tree.remove(), 3000);
 }
 
 // ---------- 大小 ----------
@@ -312,7 +394,8 @@ function dockTo(side, auto) {
   else if (side === 'top') { tx = endX = Math.max(work.x - 40, Math.min(work.x + work.width - WIN_W + 40, winX)); ty = work.y - 220; endY = work.y; }
   else {
     tx = edgeWinX(side); endX = side === 'left' ? work.x : work.x + work.width - WIN_W;
-    ty = endY = Math.max(work.y, Math.min(groundY(), winY < groundY() - 30 ? winY : groundY() - Math.round(work.height * 0.22)));
+    // Keep the drag-release window Y; edge docking should only adjust X.
+    ty = endY = winY;
   }
   setPose('idle');
   glideTo(tx, ty, () => {
