@@ -127,77 +127,191 @@ ipcMain.handle('update:open', (_e, url) => { try { shell.openExternal(url || (la
 
 // ---------- Installer updates use Electron networking (system proxy), resumable downloads and retries ----------
 // Electron net.fetch uses Chromium networking and follows the configured system proxy.
-const DL_MAX_RETRIES = 6;                 // 每次重试从断点继续，最多 6 轮
-let dlAbort = null, dlState = null;   // dlState: {ver, pct, file, downloaded, installing}
+const DL_CHUNK_SIZE = 1024 * 1024;
+const DL_CHUNK_MAX_ATTEMPTS = 4;
+const DL_CHUNK_IDLE_TIMEOUT_MS = 120000;
+const DL_RETRY_DELAY_MS = 2000;
+let dlAbort = null, dlState = null;
 function updateInstallerName() {
   return process.platform === 'win32' ? 'Cindy-Pet-Setup-win-x64.exe'
     : process.platform === 'darwin' ? 'Cindy-Pet-mac-universal.dmg'
     : 'Cindy-Pet-linux-x86_64.AppImage';
+}
+async function downloadUpdateChunk(assetUrl, partPath, chunkIndex, start, end, total, onProgress) {
+  const expected = end - start + 1;
+  let lastError = 'unknown error';
+  for (let attempt = 1; attempt <= DL_CHUNK_MAX_ATTEMPTS; attempt++) {
+    if (!dlAbort || dlAbort.signal.aborted) throw new Error('Download cancelled');
+    const requestAbort = new AbortController();
+    let idleTimer = null, timedOut = false, reader = null, retryDelay = 0;
+    const abortForCancellation = () => requestAbort.abort(dlAbort.signal.reason);
+    const armIdleTimer = () => {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        timedOut = true;
+        requestAbort.abort(new Error('No data received before segment idle timeout'));
+      }, DL_CHUNK_IDLE_TIMEOUT_MS);
+    };
+    dlAbort.signal.addEventListener('abort', abortForCancellation, { once: true });
+    try {
+      armIdleTimer();
+      plog('[update] segment request', chunkIndex + 1, 'attempt', attempt, start, end);
+      const r = await net.fetch(assetUrl, {
+        redirect: 'follow',
+        headers: { Range: 'bytes=' + start + '-' + end },
+        signal: requestAbort.signal
+      });
+      if (r.status !== 206) throw new Error('Unexpected HTTP status for range: ' + r.status);
+      const contentRange = r.headers.get('content-range') || '';
+      const slashAt = contentRange.indexOf('/');
+      const spaceAt = contentRange.indexOf(' ');
+      const bounds = contentRange.slice(spaceAt + 1, slashAt).split('-');
+      if (!contentRange.toLowerCase().startsWith('bytes ') || slashAt < 0 || bounds.length !== 2 || Number(bounds[0]) !== start || Number(bounds[1]) !== end || Number(contentRange.slice(slashAt + 1)) !== total) {
+        throw new Error('Unexpected Content-Range: ' + contentRange);
+      }
+      const contentLength = r.headers.get('content-length');
+      if (contentLength && Number(contentLength) !== expected) throw new Error('Unexpected range length: ' + contentLength + ', want ' + expected);
+      if (!r.body) throw new Error('Range response has no body');
+      reader = r.body.getReader();
+      const buffers = [];
+      let received = 0;
+      while (true) {
+        const result = await reader.read();
+        if (result.done) break;
+        if (!result.value || !result.value.byteLength) continue;
+        const buffer = Buffer.from(result.value);
+        received += buffer.length;
+        if (received > expected) throw new Error('Range response exceeded expected length: ' + received + ', want ' + expected);
+        buffers.push(buffer);
+        onProgress(received);
+        armIdleTimer();
+      }
+      if (received !== expected) throw new Error('Incomplete range: received ' + received + ', want ' + expected);
+      fs.writeFileSync(partPath, Buffer.concat(buffers, received));
+      if (fs.statSync(partPath).size !== expected) throw new Error('Saved segment size mismatch');
+      plog('[update] segment saved', chunkIndex + 1, expected);
+      return expected;
+    } catch (e) {
+      lastError = (timedOut ? 'No progress for ' + DL_CHUNK_IDLE_TIMEOUT_MS + ' ms: ' : '') + formatUpdateError(e);
+      try { if (reader) reader.cancel().catch(() => {}); } catch {}
+      try { fs.unlinkSync(partPath); } catch {}
+      plog('[update] segment failed', chunkIndex + 1, 'attempt', attempt, lastError);
+      if (dlAbort.signal.aborted) throw e;
+      if (attempt < DL_CHUNK_MAX_ATTEMPTS) retryDelay = Math.min(DL_RETRY_DELAY_MS * (2 ** (attempt - 1)), 12000);
+    } finally {
+      clearTimeout(idleTimer);
+      dlAbort.signal.removeEventListener('abort', abortForCancellation);
+    }
+    if (retryDelay) await new Promise((resolve) => setTimeout(resolve, retryDelay));
+  }
+  throw new Error('Segment ' + (chunkIndex + 1) + ' failed after ' + DL_CHUNK_MAX_ATTEMPTS + ' attempts: ' + lastError);
 }
 async function downloadUpdate(info) {
   if (dlState && (dlState.downloading || dlState.downloaded)) return dlState;
   const name = updateInstallerName();
   const asset = (info.assets || []).find((a) => a && a.name === name);
   if (!asset || !asset.browser_download_url) return { error: i18n.t('release 里没有本平台的安装包') };
-  const dst = path.join(app.getPath('temp'), `cindy-pet-update-${info.latest}-${name}`);
-  dlState = { ver: info.latest, pct: 0, file: dst, downloaded: false, downloading: true, installing: false, got: 0, total: asset.size || 0 };
+  const total = Number(asset.size);
+  if (!Number.isSafeInteger(total) || total <= 0) return { error: 'GitHub release asset has an invalid size' };
+  const dst = path.join(app.getPath('temp'), 'cindy-pet-update-' + info.latest + '-' + name);
+  const partsDir = dst + '.parts';
+  const assembling = dst + '.assembling';
+  dlState = { ver: info.latest, pct: 0, file: dst, downloaded: false, downloading: true, installing: false, got: 0, total };
   toPet('update:progress', { ...dlState });
   dlAbort = new AbortController();
-  let lastErr = null;
-  for (let attempt = 1; attempt <= DL_MAX_RETRIES; attempt++) {
-    try {
-      const startPos = fs.existsSync(dst) ? fs.statSync(dst).size : 0;
-      if (asset.size && startPos >= asset.size) { // 上次已下完
-        dlState.downloading = false; dlState.downloaded = true; dlState.pct = 100;
-        break;
-      }
-      plog('[update] 下载第' + attempt + '轮，从 ' + startPos + ' 字节续传');
-      const r = await net.fetch(asset.browser_download_url, {
-        redirect: 'follow',
-        headers: startPos ? { Range: `bytes=${startPos}-` } : {},
-        signal: dlAbort.signal
-      });
-      if (!r.ok && r.status !== 206) throw new Error('HTTP ' + r.status);
-      const total = +(r.headers.get('content-range') || '').split('/')[1] || +(r.headers.get('content-length') || 0) + startPos || asset.size || 0;
-      let got = startPos;
-      const out = fs.createWriteStream(dst, { flags: 'a' });   // 追加写：断点续传
-      const reader = r.body.getReader();
-      let stallTimer = setTimeout(() => dlAbort.abort(), 60000);   // 60 秒无进度才断开重试
-      dlState.total = total;
-      while (true) {
-        const { done, value } = await reader.read();
-        clearTimeout(stallTimer); stallTimer = setTimeout(() => dlAbort.abort(), 60000);
-        if (done) break;
-        await new Promise((res) => out.write(value, res));
-        got += value.length; dlState.got = got;
-        if (total) { const pct = Math.round((got / total) * 100); if (pct !== dlState.pct) { dlState.pct = pct; toPet('update:progress', { ...dlState }); } }
-      }
-      clearTimeout(stallTimer);
-      await new Promise((res) => out.end(res));
-      if (asset.size && fs.statSync(dst).size !== asset.size) throw new Error(`${i18n.t('update_size_mismatch', { got: fs.statSync(dst).size, want: asset.size })}`);
-      dlState.downloading = false; dlState.downloaded = true; dlState.pct = 100;
-      plog('[update] 下载完成', dst, fs.statSync(dst).size);
+  let completedBytes = 0, lastError = null;
+  let lastReportedPct = -1;
+  const reportProgress = (got) => {
+    dlState.got = Math.max(0, Math.min(total, got));
+    const pct = Math.floor((dlState.got / total) * 100);
+    if (pct !== lastReportedPct) {
+      lastReportedPct = pct;
+      dlState.pct = pct;
       toPet('update:progress', { ...dlState });
-      showUpdateNotification({ ...info, downloaded: true, file: dst });
-      toPet('pet:say', { text: `${i18n.t('update_ready_pet', { latest: info.latest })}`, mood: 'happy' });
-      toPet('update:available', { ...info, downloaded: true, file: dst });
-      return dlState;
-    } catch (e) {
-      lastErr = formatUpdateError(e);
-      plog('[update] 下载中断(第' + attempt + '轮)', lastErr);
-      if (dlAbort && dlAbort.signal.aborted && !/timeout/i.test(lastErr)) {
-        // 用户主动取消
-        dlState.downloading = false; return { ...dlState, error: i18n.t('已取消') };
-      }
-      dlAbort = new AbortController();
-      await new Promise((res) => setTimeout(res, 3000 * attempt));   // 退避后重试（文件保留，续传）
     }
+  };
+  try {
+    fs.mkdirSync(partsDir, { recursive: true });
+    try { fs.unlinkSync(assembling); } catch {}
+    const existingSize = fs.existsSync(dst) ? fs.statSync(dst).size : 0;
+    const alreadyDownloaded = existingSize === total;
+    if (alreadyDownloaded) {
+      completedBytes = total;
+      reportProgress(total);
+      try { fs.rmSync(partsDir, { recursive: true, force: true }); } catch {}
+    } else {
+      if (existingSize > 0) {
+        fs.unlinkSync(dst);
+        plog('[update] removed legacy partial installer', existingSize);
+      }
+      const chunkCount = Math.ceil(total / DL_CHUNK_SIZE);
+      for (let index = 0; index < chunkCount; index++) {
+        if (dlAbort.signal.aborted) throw new Error('Download cancelled');
+        const start = index * DL_CHUNK_SIZE;
+        const end = Math.min(total - 1, start + DL_CHUNK_SIZE - 1);
+        const expected = end - start + 1;
+        const partPath = path.join(partsDir, String(index).padStart(5, '0') + '.part');
+        if (fs.existsSync(partPath)) {
+          if (fs.statSync(partPath).size === expected) {
+            completedBytes += expected;
+            reportProgress(completedBytes);
+            continue;
+          }
+          fs.unlinkSync(partPath);
+        }
+        plog('[update] downloading segment', index + 1, 'of', chunkCount, start, end);
+        await downloadUpdateChunk(asset.browser_download_url, partPath, index, start, end, total, (received) => reportProgress(completedBytes + received));
+        completedBytes += expected;
+        reportProgress(completedBytes);
+      }
+      if (dlAbort.signal.aborted) throw new Error('Download cancelled');
+      const outputFd = fs.openSync(assembling, 'w');
+      let offset = 0;
+      try {
+        const chunkCount = Math.ceil(total / DL_CHUNK_SIZE);
+        for (let index = 0; index < chunkCount; index++) {
+          const start = index * DL_CHUNK_SIZE;
+          const end = Math.min(total - 1, start + DL_CHUNK_SIZE - 1);
+          const expected = end - start + 1;
+          const partPath = path.join(partsDir, String(index).padStart(5, '0') + '.part');
+          const buffer = fs.readFileSync(partPath);
+          if (buffer.length !== expected) throw new Error('Segment size mismatch while assembling: ' + index);
+          let written = 0;
+          while (written < buffer.length) {
+            const count = fs.writeSync(outputFd, buffer, written, buffer.length - written, offset + written);
+            if (!count) throw new Error('Could not write assembled installer');
+            written += count;
+          }
+          offset += buffer.length;
+        }
+        fs.fsyncSync(outputFd);
+      } finally {
+        fs.closeSync(outputFd);
+      }
+      if (fs.statSync(assembling).size !== total) throw new Error('Assembled installer size mismatch');
+      fs.renameSync(assembling, dst);
+      try { fs.rmSync(partsDir, { recursive: true, force: true }); } catch (e) { plog('[update] segment cache cleanup failed', formatUpdateError(e)); }
+    }
+    if (!fs.existsSync(dst) || fs.statSync(dst).size !== total) throw new Error('Final installer size mismatch');
+    dlState.downloading = false; dlState.downloaded = true; dlState.pct = 100; dlState.got = total;
+    plog('[update] download complete', dst, total);
+    toPet('update:progress', { ...dlState });
+    showUpdateNotification({ ...info, downloaded: true, file: dst });
+    toPet('pet:say', { text: i18n.t('update_ready_pet', { latest: info.latest }), mood: 'happy' });
+    toPet('update:available', { ...info, downloaded: true, file: dst });
+    return dlState;
+  } catch (e) {
+    lastError = formatUpdateError(e);
+    plog('[update] segmented download interrupted', lastError);
+    try { fs.unlinkSync(assembling); } catch {}
+    dlState.downloading = false;
+    if (dlAbort && dlAbort.signal.aborted) return { ...dlState, error: i18n.t('已取消'), lastError };
+    const err = i18n.t('update_retry_fail', { rounds: DL_CHUNK_MAX_ATTEMPTS, url: info.url }) + ': ' + lastError;
+    toPet('pet:say', { text: i18n.t('安装包下载没成功…可能是网络问题，稍后再试，或手动去 GitHub 下载。'), mood: 'comfort' });
+    return { ...dlState, error: err, lastError };
   }
-  dlState.downloading = false;
-  const err = `${i18n.t('update_retry_fail', { rounds: DL_MAX_RETRIES, url: info.url })}`;
-  toPet('pet:say', { text: i18n.t('安装包下载没成功…可能是网络问题，稍后再试，或手动去 GitHub 下载。'), mood: 'comfort' });
-  return { ...dlState, error: err, lastError: lastErr };
 }
+
 ipcMain.handle('update:download', () => { if (!lastUpdateInfo || !lastUpdateInfo.newer) return { error: i18n.t('没有可用的新版本') }; return downloadUpdate(lastUpdateInfo); });
 ipcMain.handle('update:install', () => installUpdate());
 ipcMain.handle('update:dlstate', () => dlState ? { ...dlState } : null);
