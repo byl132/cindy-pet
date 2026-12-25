@@ -52,7 +52,7 @@ const DEFAULT_CONFIG = {
 const UPDATE_REPO = 'byl132/cindy-pet';
 let updateBusy = false, lastUpdateInfo = null;
 function cmpVer(a, b) {
-  const pa = String(a || '').replace(/^v/, '').split('.').map(Number), pb = String(b || '').replace(/^v/, '').split('.').map(Number);
+  const pa = String(a || '').replace(/^v/i, '').split('.').map(Number), pb = String(b || '').replace(/^v/i, '').split('.').map(Number);
   for (let i = 0; i < 3; i++) { const x = pa[i] || 0, y = pb[i] || 0; if (x !== y) return x > y ? 1 : -1; }
   return 0;
 }
@@ -66,7 +66,7 @@ async function checkUpdate(manual) {
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const rel = await r.json();
-    const remote = String(rel.tag_name || '').replace(/^v/, '');
+    const remote = String(rel.tag_name || '').replace(/^v/i, '');
     const local = app.getVersion();
     const newer = cmpVer(remote, local) > 0;
     const info = { current: local, latest: remote, newer, url: rel.html_url, notes: String(rel.body || '').slice(0, 600), manual: !!manual,
