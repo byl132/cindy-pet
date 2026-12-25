@@ -313,7 +313,6 @@ async function downloadUpdate(info) {
           chunkBytes[index] = expected;
         } else {
           try { fs.unlinkSync(partPath); } catch {}
-          try { fs.unlinkSync(partPath + '.tmp'); } catch {}
           pending.push({ index, start, end, partPath, expected });
         }
       }
