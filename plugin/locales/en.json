@@ -1,7 +1,7 @@
 {
   "name": "Desk Pet Link",
-  "description": "Q-style desk pet in Cindy: chat, pet it, change outfits, track token use against budget. Only messages you send the pet go to your chosen model, with its provider; project folders stay local.",
-  "whenToUse": "Use it to make the pet speak, act, encourage you, announce finished tasks, change outfits, show or hide the desktop pet, check AI work status, or see usage and project status.",
+  "description": "On Cindy 0.1.204+, the enabled plugin mounts a transparent chibi pet above supported local chat composers after pet permission is approved; the full pet page remains available. The composer view uses UI and outfit/action state only, never typed text, message bodies, or session IDs.",
+  "whenToUse": "Use when the user wants a pet above Cindy's supported local chat composer, or wants the full pet page to speak, act, change outfits, follow task activity, or show usage and project status.",
   "tools": {
     "pet_say": {
       "description": "Make the pet say one line (for announcing a finished task, encouragement, rest reminders, etc.). Shows in both the Cindy pet page and the desktop pet by default.",
@@ -14,11 +14,11 @@
     "pet_outfit": {
       "description": "Change the pet's outfit.",
       "parameters": {
-        "/properties/outfit": {"description": "default (knit sweater), hoodie (cat-ear hoodie), gothic (gothic lolita), pajama (star pajamas)"}
+        "/properties/outfit": {"description": "default (knit sweater), hoodie (cat-ear hoodie), gothic (gothic lolita), pajama (star pajamas), christmas (Christmas velvet outfit)"}
       }
     },
     "pet_action": {
-      "description": "Make the pet do an action (sit, stretch, hug the black cat, lie down to sleep, cheer, drink a hot drink). Plays on both the Cindy page and the desktop pet by default.",
+      "description": "Make the pet perform an action (sit, stretch, hug the black cat, lie down to sleep, cheer, drink a hot drink, decorate the Christmas tree, or ride a Santa sleigh). The sleigh ride requires the Christmas velvet outfit. Plays on both the Cindy page and the desktop pet by default.",
       "parameters": {
         "/properties/name": {"description": "sit, stretch, hug (hug the black cat), lie (lie down to sleep), cheer, drink (hot drink), music (headphones on, listening to music), video (hold a tablet and watch a video)"},
         "/properties/target": {"description": "both (default), view (Cindy page only), desktop (desktop pet only)"}
