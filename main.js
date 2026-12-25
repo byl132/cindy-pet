@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, session, desktopCapturer, dialog, systemPreferences, Notification, shell } = require('electron');
+const { app, net, BrowserWindow, ipcMain, Menu, Tray, nativeImage, screen, session, desktopCapturer, dialog, systemPreferences, Notification, shell } = require('electron');
 const uiCards = require('./ui-cards.js');
 const path = require('path');
 const fs = require('fs');
@@ -56,11 +56,27 @@ function cmpVer(a, b) {
   for (let i = 0; i < 3; i++) { const x = pa[i] || 0, y = pb[i] || 0; if (x !== y) return x > y ? 1 : -1; }
   return 0;
 }
+function formatUpdateError(error) {
+  const scrub = (value) => String(value || '').replace(/([?&](?:access_token|token|api[_-]?key|key|password|secret|signature|sig)=)[^&#\s]*/gi, '$1[redacted]');
+  const parts = [], seen = new Set();
+  let current = error;
+  while (current && parts.length < 5) {
+    if (typeof current !== 'object') { parts.push(scrub(current)); break; }
+    if (seen.has(current)) break;
+    seen.add(current);
+    const name = current.name ? `${current.name}: ` : '';
+    const message = scrub(current.message || 'unknown error');
+    const codes = ['code', 'errno', 'syscall'].filter((key) => current[key] != null).map((key) => `${key}=${scrub(current[key])}`);
+    parts.push(`${name}${message}${codes.length ? ` (${codes.join(', ')})` : ''}`);
+    current = current.cause;
+  }
+  return parts.join(' <- ') || scrub(error) || 'unknown error';
+}
 async function checkUpdate(manual) {
   if (updateBusy) return { busy: true };
   updateBusy = true;
   try {
-    const r = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
+    const r = await net.fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
       headers: { 'User-Agent': 'cindy-desktop-pet', Accept: 'application/vnd.github+json' },
       signal: AbortSignal.timeout(10000)
     });
@@ -80,16 +96,17 @@ async function checkUpdate(manual) {
         toPet('update:available', info);
         showUpdateNotification(info);
         // 发现新版本即自动后台下载（多镜像回退）；下载失败会回退提示手动下载
-        downloadUpdate(info).catch((e) => plog('[update] 后台下载异常', e.message));
+        downloadUpdate(info).catch((e) => plog('[update] 后台下载异常', formatUpdateError(e)));
       }
     } else if (manual) {
       toPet('pet:say', { text: `${i18n.t('update_latest_pet', { local })}`, mood: 'talk' });
     }
     return info;
   } catch (e) {
-    plog('[update] 检查失败', e.message);
+    const detail = formatUpdateError(e);
+    plog('[update] 检查失败', detail);
     if (manual) toPet('pet:say', { text: i18n.t('检查更新没成功，可能是网络问题，稍后再试试吧。'), mood: 'comfort' });
-    return { error: String(e.message || e) };
+    return { error: detail };
   } finally { updateBusy = false; }
 }
 function showUpdateNotification(info) {
@@ -108,9 +125,8 @@ ipcMain.handle('update:check', (_e, manual) => checkUpdate(!!manual));
 ipcMain.handle('update:skip', (_e, ver) => { cfg.updateSkip = String(ver || ''); saveConfig(); });
 ipcMain.handle('update:open', (_e, url) => { try { shell.openExternal(url || (lastUpdateInfo && lastUpdateInfo.url) || `https://github.com/${UPDATE_REPO}/releases/latest`); } catch {} });
 
-// ---------- 自动下载安装包：GitHub 直连（重定向到 release-assets CDN，国内可达）+ 断点续传 + 失败重试 ----------
-// 实测：公共 ghproxy 镜像全部挂了/反爬，直连跟随重定向后反而最快；支持 Range 断点续传，
-// 大文件下载中断后下次从已下载部分继续，不会从头再来。
+// ---------- Installer updates use Electron networking (system proxy), resumable downloads and retries ----------
+// Electron net.fetch uses Chromium networking and follows the configured system proxy.
 const DL_MAX_RETRIES = 6;                 // 每次重试从断点继续，最多 6 轮
 let dlAbort = null, dlState = null;   // dlState: {ver, pct, file, downloaded, installing}
 function updateInstallerName() {
@@ -136,7 +152,7 @@ async function downloadUpdate(info) {
         break;
       }
       plog('[update] 下载第' + attempt + '轮，从 ' + startPos + ' 字节续传');
-      const r = await fetch(asset.browser_download_url, {
+      const r = await net.fetch(asset.browser_download_url, {
         redirect: 'follow',
         headers: startPos ? { Range: `bytes=${startPos}-` } : {},
         signal: dlAbort.signal
@@ -167,7 +183,7 @@ async function downloadUpdate(info) {
       toPet('update:available', { ...info, downloaded: true, file: dst });
       return dlState;
     } catch (e) {
-      lastErr = e.message || String(e);
+      lastErr = formatUpdateError(e);
       plog('[update] 下载中断(第' + attempt + '轮)', lastErr);
       if (dlAbort && dlAbort.signal.aborted && !/timeout/i.test(lastErr)) {
         // 用户主动取消
@@ -200,7 +216,7 @@ function installUpdate() {
     }
     if (process.platform === 'darwin') { shell.openPath(dlState.file); return { opened: true }; }   // dmg 手动装
     fs.chmodSync(dlState.file, 0o755); shell.openPath(dlState.file); return { opened: true };     // AppImage 直接运行
-  } catch (e) { dlState.installing = false; plog('[update] 安装失败', e.message); return { error: String(e.message || e) }; }
+  } catch (e) { dlState.installing = false; const detail = formatUpdateError(e); plog('[update] 安装失败', detail); return { error: detail }; }
 }
 
 let cfgPath, cfg, win, settingsWin, panelWin, server, tray;
